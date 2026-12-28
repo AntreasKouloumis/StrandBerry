@@ -1,0 +1,166 @@
+/* Sizes are in units of a 400 wide screen. */
+.root { background-color: #0c5f77; align-items: center; }
+.column { width: 400px; height: 100%; color: #12303a; overflow: hidden; }
+.onDark { color: #ffffff; }
+.scroll { flex-grow: 1; }
+.content { flex-grow: 1; flex-shrink: 0; min-height: 100%; }
+.pad { flex-grow: 1; flex-shrink: 0; padding: 12px 16px 16px 16px; }
+.pad > * { margin-bottom: 12px; flex-shrink: 0; }
+.centre { align-items: center; }
+.centre > .end, .centre > .hud, .centre > .hold, .centre > .bats { align-self: stretch; }
+.grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.end { margin-top: auto; margin-bottom: 0; }
+.end > .btn { margin-top: 10px; }
+.at { position: absolute; }
+.picture { -unity-background-scale-mode: scale-to-fit; flex-shrink: 0; }
+
+/* Text. Greek letters need their own fonts. */
+.text { white-space: normal; font-size: 16px; margin: 0; padding: 0; }
+.latin { -unity-font-definition: resource("StrandBerry/Fonts/Figtree-Medium"); }
+.latin .b, .latin .label { -unity-font-definition: resource("StrandBerry/Fonts/Figtree-ExtraBold"); }
+.latin .big, .latin .go > .label { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); }
+.greek, .greek .b, .greek .label, .latin .other > .label { -unity-font-definition: resource("StrandBerry/Fonts/Commissioner"); }
+.greek .b, .greek .label { -unity-font-style: bold; }
+.greek .big, .greek .go > .label { -unity-font-definition: resource("StrandBerry/Fonts/DelaGothicOne"); -unity-font-style: normal; }
+.greek .title { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); }
+.h1 { font-size: 33px; }
+.greek .h1 { font-size: 26px; }
+.h2 { font-size: 20px; }
+.greek .h2 { font-size: 16px; }
+.info { font-size: 18px; }
+.middle { -unity-text-align: middle-center; }
+.low { color: #c9251a; }
+
+/* Buttons stand on a darker lower edge. */
+.btn { background-color: #ffffff; color: #12303a; border-radius: 18px; border-width: 0; border-bottom-width: 4px; border-bottom-color: rgba(18, 48, 58, 0.28); min-height: 56px; padding: 8px 14px; margin: 0; align-items: center; justify-content: center; }
+.btn:active { translate: 0 3px; border-bottom-width: 1px; }
+.btn:disabled { opacity: 0.5; }
+.label { font-size: 17px; -unity-text-align: middle-center; }
+.go { background-color: #e0402f; color: #ffffff; min-height: 66px; }
+.go > .label { font-size: 23px; }
+.greek .go > .label { font-size: 18px; }
+.dark { background-color: #12303a; color: #ffffff; border-bottom-color: #061a21; }
+.light { background-color: #ffffff; color: #12303a; }
+.quiet { background-color: rgba(0, 0, 0, 0); color: #12303a; border-bottom-width: 0; min-height: 44px; }
+.onDark .quiet { color: #ffffff; }
+.quiet > .label { font-size: 15px; }
+.row { flex-direction: row; }
+.choice { flex-grow: 1; flex-basis: 0; min-height: 80px; }
+.duo { margin-left: -6px; margin-right: -6px; margin-bottom: 0; }
+.duo > .choice { margin: 0 6px; }
+
+/* Movement */
+.pop { transition-property: scale, opacity; transition-duration: 0.3s; transition-timing-function: ease-out-back; }
+.small { scale: 0.3; opacity: 0; }
+
+/* Home */
+.island { width: 400px; height: 320px; flex-shrink: 0; overflow: hidden; }
+/* The raft: a number on every finished seat, and the total in words. */
+.spotNumber { color: #12303a; -unity-text-align: middle-center; }
+.fits { position: absolute; right: 10px; background-color: #ffffff; color: #12303a; border-radius: 14px; padding: 4px 12px; font-size: 15px; }
+.title { position: absolute; left: 0; right: 0; font-size: 46px; -unity-text-align: upper-center; color: #000000; }
+.home { background-color: #f7c36c; }
+.grid { flex-direction: row; flex-wrap: wrap; margin-left: -4px; margin-right: -4px; }
+.tile { width: 84px; margin: 0 4px 8px 4px; padding: 5px 2px; min-height: 88px; }
+.off { background-color: #ffe3a6; border-bottom-color: #ffe3a6; }
+.off > .tileFruit { opacity: 0.45; }
+.tileFruit { width: 54px; height: 60px; }
+.tileName { font-size: 13px; -unity-text-align: middle-center; }
+.greek .tileName { font-size: 12px; }
+.seat { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 11px; background-color: #12303a; color: #ffffff; font-size: 13px; -unity-text-align: middle-center; }
+.setting { flex-grow: 1; flex-basis: 0; min-height: 44px; padding: 4px; background-color: #ffe3a6; border-bottom-width: 0; margin: 0 3px; }
+.setting > .label { font-size: 13px; }
+
+/* Rules */
+.rule { flex-direction: row; }
+.ruleNumber { width: 30px; font-size: 18px; color: #e0402f; }
+
+/* Heads-up display */
+.hud { flex-direction: row; background-color: #ffffff; border-radius: 18px; padding: 8px 4px; color: #12303a; }
+.hudPart { flex-grow: 1; flex-basis: 0; align-items: center; }
+.hudIcon { width: 30px; height: 30px; }
+.hudNumber { font-size: 19px; -unity-text-align: middle-center; }
+.greek .hudNumber { font-size: 14px; }
+.hudText { font-size: 12px; -unity-text-align: middle-center; }
+
+/* Passing the phone */
+.disc { width: 270px; height: 270px; border-radius: 135px; background-color: rgba(255, 255, 255, 0.45); align-items: center; justify-content: center; margin-top: auto; }
+.discFruit { width: 208px; height: 232px; }
+.name { font-size: 50px; margin-top: -8px; margin-bottom: auto; -unity-text-align: middle-center; }
+.greek .name { font-size: 40px; }
+.hold { background-color: #12303a; color: #ffffff; min-height: 80px; overflow: hidden; }
+.holdBar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: #e0402f; }
+.holdText { font-size: 24px; }
+.greek .holdText { font-size: 20px; }
+
+/* A turn */
+.sun { height: 10px; border-radius: 5px; background-color: rgba(18, 48, 58, 0.25); overflow: hidden; }
+.sunBar { height: 100%; border-radius: 5px; background-color: #ffffff; }
+.who { flex-direction: row; align-items: center; }
+.whoFruit { width: 58px; height: 65px; margin-right: 10px; }
+.whoIcon { width: 52px; height: 52px; margin-right: 10px; }
+.whoText { font-size: 25px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.greek .whoText { font-size: 20px; }
+.jobs { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-bottom: 0; }
+.job { width: 178px; min-height: 112px; margin-bottom: 12px; padding: 6px; }
+.jobIcon { width: 54px; height: 54px; }
+.jobName { font-size: 22px; }
+.greek .jobName { font-size: 17px; }
+.jobInfo { font-size: 14px; }
+.wide { flex-direction: row; justify-content: flex-start; }
+.wideIcon { width: 44px; height: 44px; margin-right: 12px; background-color: #ffffff; border-radius: 12px; }
+.wideName { font-size: 19px; }
+.greek .wideName { font-size: 16px; }
+.wideInfo { font-size: 14px; }
+.bag { background-color: #12303a; color: #ffffff; border-radius: 20px; padding: 12px; }
+.bagRow { flex-direction: row; align-items: center; margin-top: 8px; }
+.bagIcon { width: 38px; height: 38px; margin-right: 10px; }
+.bagInfo { font-size: 14px; }
+.bagButton { min-height: 44px; margin-left: 8px; border-bottom-width: 0; }
+.bagButton > .label { font-size: 15px; }
+.tradeButton { min-height: 44px; margin-top: 10px; background-color: #ffd05a; border-bottom-width: 0; }
+.say { background-color: #ffffff; color: #12303a; border-radius: 14px; padding: 10px 14px; }
+.got { flex-grow: 1; align-items: center; justify-content: center; }
+.got > * { margin-bottom: 14px; }
+.haul { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.haulIcon { width: 82px; height: 82px; margin: 3px; }
+.haulOne { width: 170px; height: 170px; }
+
+/* Fruits to choose from */
+.faces { justify-content: center; }
+.face { width: 112px; margin: 0 5px 10px 5px; min-height: 128px; padding: 8px 4px; }
+.faceFruit { width: 82px; height: 92px; }
+
+/* Pictures of what happened */
+.plate { width: 280px; height: 256px; margin-top: auto; }
+.bang { font-size: 72px; }
+.greek .bang { font-size: 60px; }
+.count { font-size: 170px; color: #ffffff; margin-top: auto; margin-bottom: auto; }
+.bats { flex-direction: row; align-items: center; }
+
+/* Night */
+.sheet { background-color: #ffffff; color: #12303a; border-top-left-radius: 26px; border-top-right-radius: 26px; margin-top: -24px; }
+.reportRow { flex-direction: row; align-items: center; margin-bottom: 7px; }
+.reportIcon { width: 34px; height: 34px; margin-right: 10px; }
+.bad { background-color: #ffe1dc; border-radius: 12px; padding: 6px 10px; }
+.needRow { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.needName { width: 68px; }
+.needBar { flex-direction: row; flex-grow: 1; margin-right: 8px; }
+.needPart { flex-grow: 1; height: 20px; border-radius: 5px; background-color: #dfe8ea; margin-right: 3px; }
+.blue { background-color: #35b4e6; }
+.fishy { background-color: #ff8d6b; }
+.needText { width: 88px; font-size: 15px; -unity-text-align: middle-right; }
+
+/* The end */
+.truth { flex-direction: row; align-items: center; }
+.truthFruit { width: 50px; height: 56px; margin-right: 10px; }
+.truthName { font-size: 17px; }
+.faded { opacity: 0.6; }
+
+/* Space between the parts of a page. It stands last, because .btn and .text set their own margin to 0. */
+.pad > .btn, .pad > .text { margin-bottom: 10px; }
+.pad > .name { margin-bottom: auto; }
+.got > .text { margin-bottom: 14px; }
+
+/* On the colour of a fruit the main button is white. Red would be lost on the strawberry. */
+.hue .go { background-color: #ffffff; color: #12303a; }

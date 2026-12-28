@@ -1,0 +1,6 @@
+{
+    "name": "StrandBerry.App",
+    "rootNamespace": "StrandBerry",
+    "references": ["StrandBerry.Rules"],
+    "autoReferenced": true
+}

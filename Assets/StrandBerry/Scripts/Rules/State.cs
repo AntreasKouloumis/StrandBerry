@@ -1,0 +1,89 @@
+using System;
+using System.Collections.Generic;
+
+namespace StrandBerry
+{
+    /// <summary>Food and Water stand for one hidden ration. None is an empty box in a trade.</summary>
+    public enum Item { None, Tin, Bottle, Planks, Crab, Spy, Hook, Baro, Jacket, Bat, Gun, Bullet, Pan, Keys, Ticket, Brush, Pants, Food, Water }
+    public enum Job { None, Fish, Water, Wood, Wreck, Steal }
+    public enum Need { None, Water, Food, Raft }
+    public enum Outcome { None, All, Stolen, Storm, Nobody }
+    public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole }
+    public enum Result { None, Juice, Salad, Saved, Left, Floated }
+    public enum Deed { HidFish, HidWater, Crab, Shot, Looked, StoleItem, TriedRaft, EmptyBox, JunkBox }
+
+    // Plain public fields, so Unity can save the whole game as JSON. Nothing in here is ever null.
+
+    [Serializable]
+    public class Player
+    {
+        public int fruit;
+        public bool bot, alive = true, gone;
+        public float greed;
+        public int food, water, skip;
+        public List<Item> items = new List<Item>();
+        public Fate fate;
+
+        /// <summary>Everything in the bag, rations included.</summary>
+        public List<Item> Bag()
+        {
+            var b = new List<Item>();
+            for (int k = 0; k < food; k++) b.Add(Item.Food);
+            for (int k = 0; k < water; k++) b.Add(Item.Water);
+            b.AddRange(items);
+            return b;
+        }
+
+        public bool Has(Item k) { return k == Item.Food ? food > 0 : k == Item.Water ? water > 0 : items.Contains(k); }
+
+        public void Add(Item k)
+        {
+            if (k == Item.Food) food++;
+            else if (k == Item.Water) water++;
+            else if (k != Item.None) items.Add(k);
+        }
+
+        public void Remove(Item k)
+        {
+            if (k == Item.Food) food--;
+            else if (k == Item.Water) water--;
+            else items.Remove(k);
+        }
+    }
+
+    [Serializable] public class Shot { public int by, to; public bool pan; }
+    [Serializable] public class Secret { public int who, target = -1, day; public Deed deed; public Item item; }
+    [Serializable] public class Trip { public int who, got; }
+    [Serializable] public class Haul { public Job job; public int n, risk; public bool bitten; public Item item; }
+    [Serializable] public class Ballot { public Need need; public List<int> safe = new List<int>(); }
+    [Serializable] public class Verdict { public int who; public Result result; public Need need; public List<Item> bag = new List<Item>(); }
+
+    [Serializable]
+    public class Day
+    {
+        public Trip fish = new Trip(), water = new Trip(), wood = new Trip();
+        public int wreck, needed;
+        public bool caught;
+        public List<int> steal = new List<int>(), bitten = new List<int>(), crab = new List<int>();
+        public List<Shot> shots = new List<Shot>();
+    }
+
+    [Serializable]
+    public class State
+    {
+        public int day, storm, rain, food, water, wood, at, first;
+        public List<Item> deck = new List<Item>();
+        public List<Player> players = new List<Player>();
+        public List<int> order = new List<int>();
+        public List<Need> meals = new List<Need>();
+        public List<Secret> secrets = new List<Secret>();
+        public Day today = new Day();
+        public Haul haul = new Haul();
+        public Ballot vote = new Ballot();
+        public Verdict verdict = new Verdict();
+        public Outcome outcome;
+        /// <summary>The current player already traded, and shots that were already announced.</summary>
+        public bool traded;
+        public int heard;
+    }
+}

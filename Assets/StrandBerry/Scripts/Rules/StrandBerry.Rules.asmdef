@@ -1,0 +1,7 @@
+{
+    "name": "StrandBerry.Rules",
+    "rootNamespace": "StrandBerry",
+    "references": [],
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

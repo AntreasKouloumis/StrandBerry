@@ -1,0 +1,7 @@
+{
+    "name": "StrandBerry.Editor",
+    "rootNamespace": "StrandBerry",
+    "references": ["StrandBerry.Rules", "StrandBerry.App"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": true
+}
