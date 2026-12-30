@@ -8,7 +8,7 @@ namespace StrandBerry
     public class Effect { public Item item; public int target = -1, days; public Item loot; public List<Item> bag = new List<Item>(); }
 
     /// <summary>The rules. No drawing, no timers and no text in this file.</summary>
-    public sealed class Match
+    public sealed partial class Match
     {
         public readonly State S;
         readonly Random random;
@@ -21,17 +21,16 @@ namespace StrandBerry
             var m = new Match(s, random);
             int n = fruits.Count;
             s.storm = random.Next(Balance.StormMin, Balance.StormMax + 1);
-            s.food = n * Balance.StartFood; s.water = n * Balance.StartWater;
+            s.food = s.water = Balance.Start(n);
             for (int i = 0; i < n; i++) s.players.Add(new Player { fruit = fruits[i], bot = bots && i > 0, greed = (float)random.NextDouble() });
 
-            // One player starts with the only gun that is out at the start. It counts as one of the two items.
+            // Nobody starts armed. Guns, bullets and bats stay in the wreck until someone finds them.
             m.NewDeck();
-            s.deck.Remove(Item.Gun);
-            var guns = s.deck.RemoveAll(k => k == Item.Gun);
-            int armed = random.Next(n);
+            var weapons = s.deck.Where(Weapon).ToList();
+            s.deck.RemoveAll(Weapon);
             for (int i = 0; i < n; i++)
-                for (int k = 0; k < Balance.StartItems; k++) m.Find(s.players[i], i == armed && k == 0 ? Item.Gun : m.Draw());
-            for (; guns > 0; guns--) s.deck.Insert(random.Next(s.deck.Count + 1), Item.Gun);
+                for (int k = 0; k < Balance.StartItems; k++) m.Find(s.players[i], m.Draw());
+            foreach (var k in weapons) m.PutBack(k);
             m.BeginDay();
             return m;
         }
@@ -45,13 +44,16 @@ namespace StrandBerry
         public bool Practice { get { return S.players.Any(p => p.bot); } }
         public List<int> Living { get { return Enumerable.Range(0, S.players.Count).Where(i => P(i).alive && !P(i).gone).ToList(); } }
         public int Seats { get { return S.wood / Balance.SeatWood; } }
-        public bool CanSteal { get { int n = Living.Count; return Seats >= Math.Max(2, (n + 1) / 2) && Seats < n; } }
+        /// <summary>The raft is big enough to tempt thieves. For 2 or 3 fruits one seat is enough, but then each thief needs rations for the trip.</summary>
+        public bool RaftTempts { get { int n = Living.Count; return S.day >= Balance.StealFromDay && Seats >= (Pact ? 1 : Math.Max(2, (n + 1) / 2)) && Seats < n; } }
+        public bool CanSteal { get { return RaftTempts && (!Pact || (P(Current).food > 0 && P(Current).water > 0)); } }
         public List<int> Candidates { get { return Living.Where(i => !S.vote.safe.Contains(i)).ToList(); } }
         public bool HasBat(int i) { return P(i).alive && !P(i).gone && P(i).items.Contains(Item.Bat); }
         public int Fingers(int i) { return HasBat(i) ? 2 : 1; }
 
         public static bool Aims(Item k) { return k == Item.Crab || k == Item.Spy || k == Item.Hook || k == Item.Gun; }
         public static bool Junk(Item k) { return k == Item.Keys || k == Item.Ticket || k == Item.Brush || k == Item.Pants; }
+        public static bool Weapon(Item k) { return k == Item.Gun || k == Item.Bullet || k == Item.Bat; }
         public bool CanUse(int i, Item k)
         {
             if (k == Item.Planks || k == Item.Baro) return true;
@@ -78,13 +80,14 @@ namespace StrandBerry
             return k;
         }
 
-        /// <summary>Puts a new find in a bag. Tins and bottles become rations, and a gun is found loaded.</summary>
+        void PutBack(Item k) { S.deck.Insert(random.Next(S.deck.Count + 1), k); }
+
+        /// <summary>Puts a new find in a bag. Tins and bottles become rations. A gun is always found empty.</summary>
         void Find(Player p, Item k)
         {
             if (k == Item.Tin) p.food += Balance.TinFood;
             else if (k == Item.Bottle) p.water += Balance.BottleWater;
             else p.items.Add(k);
-            if (k == Item.Gun) p.items.Add(Item.Bullet);
         }
 
         void Note(int who, Deed deed, int target = -1, Item item = Item.None)
@@ -108,15 +111,37 @@ namespace StrandBerry
             S.meals = new List<Need> { Need.Water, Need.Food };
         }
 
-        // ---- One turn: Start a job, then Finish banks it.
+        // ---- One turn: Start a job, Bank what it brought, then trade and EndTurn.
 
         public void Start(Job job)
         {
             var h = S.haul = new Haul { job = job };
             if (job == Job.Fish) h.n = Pick(Balance.Fish);
-            if (job == Job.Water) h.n = S.rain;
+            if (job == Job.Water) Fill(2);
             if (job == Job.Wood) h.n = 1;
-            if (job == Job.Wreck) h.item = Draw();
+            if (job == Job.Wreck)
+            {
+                for (int k = 0; k < Balance.Crates; k++) h.crates.Add(Draw());
+                h.item = h.crates[0];
+            }
+        }
+
+        // The small games. Without them, as for a bot or when the time runs out, Start has already set a result.
+
+        /// <summary>Fishing: size is the number of the fish in Balance.FishSizes, or -1 for a miss.</summary>
+        public void Catch(int size, bool near = false)
+        {
+            S.haul.n = near ? Balance.FishNear : size < 0 ? 0 : size == Balance.FishSizes.Length - 1 ? random.Next(Balance.BigFishLeast, Balance.FishSizes[size] + 1) : Balance.FishSizes[size];
+        }
+
+        /// <summary>Water: the mark that was reached, from 1 to 4. A spill leaves what the lowest mark brings.</summary>
+        public void Fill(int mark) { S.haul.n = Balance.Water(Math.Max(1, mark), S.rain); }
+
+        /// <summary>Wreck: opens one crate and returns what was in the others.</summary>
+        public List<Item> OpenCrate(int k)
+        {
+            var h = S.haul; h.item = h.crates[k];
+            return h.crates.Where((x, at) => at != k).ToList();
         }
 
         public void Cancel() { if (S.haul.job == Job.Steal) S.haul = new Haul(); }
@@ -131,29 +156,34 @@ namespace StrandBerry
             else { h.n++; h.risk++; }
         }
 
-        public void Finish(bool hide)
+        /// <summary>Bank and EndTurn in one step, for a turn without a trade.</summary>
+        public void Finish(bool hide) { Bank(hide); EndTurn(); }
+
+        /// <summary>The camp or the bag gets the haul. The turn goes on, so the fruit can trade what it just found.</summary>
+        public void Bank(bool hide)
         {
             int i = Current; var h = S.haul; var p = P(i); var t = S.today;
             if (h.job == Job.Steal) t.steal.Add(i);
-            else if (h.job == Job.Wreck) { t.wreck++; Find(p, h.item); }
+            else if (h.job == Job.Wreck) { t.wreck++; p.wrecks++; Find(p, h.item); h.crates.Remove(h.item); foreach (var k in h.crates) PutBack(k); }
             else if (h.job != Job.None)
             {
                 int kept = hide && h.job != Job.Wood && h.n > 0 ? 1 : 0;
                 var trip = h.job == Job.Fish ? t.fish : h.job == Job.Water ? t.water : t.wood;
                 trip.who++; trip.got += h.n - kept;
+                if (h.job == Job.Fish) p.gaveFood += h.n - kept; else if (h.job == Job.Water) p.gaveWater += h.n - kept; else p.gaveWood += h.n;
                 if (kept > 0) { p.Add(h.job == Job.Fish ? Item.Food : Item.Water); Note(i, h.job == Job.Fish ? Deed.HidFish : Deed.HidWater); }
-                if (h.bitten) { p.skip = 1; t.bitten.Add(i); }
+                if (h.bitten) { p.skip = 1; p.bites++; t.bitten.Add(i); }
             }
             S.haul = new Haul();
-            S.traded = false;
-            S.at++;
         }
+
+        public void EndTurn() { S.traded = false; S.at++; }
 
         /// <summary>A hidden ration goes to the camp.</summary>
         public void Give(int i, Item ration)
         {
             P(i).Remove(ration);
-            if (ration == Item.Food) S.food++; else S.water++;
+            if (ration == Item.Food) { S.food++; P(i).gaveFood++; } else { S.water++; P(i).gaveWater++; }
         }
 
         public Effect Use(int i, Item k, int to = -1)
@@ -162,7 +192,7 @@ namespace StrandBerry
             var e = new Effect { item = k, target = to };
             if (k == Item.Gun) { Shoot(i, to, e); return e; }
             p.Remove(k);
-            if (k == Item.Planks) S.wood += Balance.PlankWood;
+            if (k == Item.Planks) { S.wood += Balance.PlankWood; p.gaveWood += Balance.PlankWood; }
             if (k == Item.Baro) e.days = S.storm - S.day;
             if (k == Item.Crab) { q.skip = 1; if (!S.today.crab.Contains(to)) S.today.crab.Add(to); Note(i, Deed.Crab, to); }
             if (k == Item.Spy) { e.bag = q.Bag(); Note(i, Deed.Looked, to); }
@@ -192,13 +222,14 @@ namespace StrandBerry
             if (turn > S.at) S.order.RemoveAt(turn);
         }
 
-        /// <summary>Two sealed boxes change hands. None is an empty box.</summary>
+        /// <summary>Two sealed boxes change hands. The screens never send an empty box, which is None.</summary>
         public void Trade(int a, int b, Item fromA, Item fromB)
         {
             if (fromA != Item.None) P(a).Remove(fromA);
             if (fromB != Item.None) P(b).Remove(fromB);
             P(a).Add(fromB); P(b).Add(fromA);
             NoteBox(a, b, fromA); NoteBox(b, a, fromB);
+            P(a).trades++; P(b).trades++;
             S.traded = true;
         }
 
@@ -208,15 +239,17 @@ namespace StrandBerry
             else if (Junk(k)) Note(from, Deed.JunkBox, to, k);
         }
 
-        /// <summary>A bot says yes most of the time and likes to send rubbish. Returns false for no.</summary>
+        /// <summary>A bot says yes most of the time and likes to send rubbish. Without anything to send it says no. Returns false for no.</summary>
         public bool BotTrade(int bot, out Item box)
         {
             box = Item.None;
             if (Chance() < .2) return false;
-            var bag = P(bot).Bag().Where(k => k != Item.Gun && k != Item.Bullet).ToList();
-            if (bag.Count == 0 || Chance() < P(bot).greed * .4) return true;
+            // A gun without a bullet, or a bullet without a gun, is worth nothing to its owner. A bot keeps the pair.
+            bool armed = P(bot).Has(Item.Gun) && P(bot).Has(Item.Bullet);
+            var bag = P(bot).Bag().Where(k => !armed || (k != Item.Gun && k != Item.Bullet)).ToList();
+            if (bag.Count == 0) return false;
             var junk = bag.Where(Junk).ToList();
-            box = junk.Count > 0 && Chance() < .6 ? Pick(junk) : Pick(bag);
+            box = junk.Count > 0 && Chance() < .6 + P(bot).greed * .4 ? Pick(junk) : Pick(bag);
             return true;
         }
 
@@ -251,9 +284,11 @@ namespace StrandBerry
             if (LastDay) return Board();
             while (S.meals.Count > 0)
             {
-                var need = S.meals[0]; int n = Living.Count, have = need == Need.Food ? S.food : S.water;
+                // In a pact, a fruit that ate its own ration needs nothing from the camp.
+                var need = S.meals[0]; int n = Pact && S.vote.need == need ? Candidates.Count : Living.Count, have = need == Need.Food ? S.food : S.water;
                 if (have < n) { if (S.vote.need != need) S.vote = new Ballot { need = need }; return true; }
                 Take(need, n);
+                S.vote = new Ballot();
                 S.meals.RemoveAt(0);
             }
             var l = Living;
@@ -322,7 +357,7 @@ namespace StrandBerry
             EndMeal();
             // The camp empties the bag. Rations and planks are useful, the rest is lost.
             v.bag = p.Bag();
-            S.food += p.food; S.water += p.water; S.wood += Balance.PlankWood * p.items.Count(k => k == Item.Planks);
+            Inherit(v.bag);
             p.food = p.water = 0; p.items.Clear();
             return v;
         }
@@ -344,11 +379,12 @@ namespace StrandBerry
                 .5 + Math.Max(0, n * 1.6 - S.food - t.fish.who * 1.67),
                 S.rain * (.3 + Math.Max(0, n * 1.6 - S.water - t.water.who * S.rain)) / 1.6,
                 2.2 + Math.Max(0, n - Seats) * .5,
-                .5 + wild * 2
+                1.4 + wild * 2
             };
             double r = Chance() * w.Sum(); int job = 0;
             while (job < 3 && (r -= w[job]) > 0) job++;
             Start(Job.Fish + job);
+            if (S.haul.job == Job.Water) Fill(2 + random.Next(2));
             if (S.haul.job == Job.Wood) for (int k = 1 + random.Next(2); k > 0 && CanCarryMore; k--) Deeper();
             Finish(Chance() < wild * .7);
         }

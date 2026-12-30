@@ -30,8 +30,8 @@ namespace StrandBerry
         {
             ticking = false; sun = null; rebuild = again; onBack = back;
             column.Clear();
-            root.EnableInClassList("greek", Texts.Greek);
-            root.EnableInClassList("latin", !Texts.Greek);
+            column.EnableInClassList("greek", Texts.Greek);
+            column.EnableInClassList("latin", !Texts.Greek);
             column.EnableInClassList("onDark", dark);
             column.RemoveFromClassList("hue");
             column.style.backgroundColor = Hex(colour);
@@ -42,6 +42,7 @@ namespace StrandBerry
             page = scroll.contentContainer;
             hasScene = scene;
             ApplySafeArea();
+            if (match != null) MenuButton();
             return page;
         }
 
@@ -50,7 +51,9 @@ namespace StrandBerry
         void ApplySafeArea()
         {
             if (page == null) return;
-            page.style.paddingTop = hasScene ? 0 : safeTop;
+            page.style.paddingTop = hasScene ? 0 : safeTop + (match != null ? Bar : 0);
+            var burger = column.Q(className: "burger");
+            if (burger != null) burger.style.top = safeTop + 8;
             page.style.paddingBottom = safeBottom;
         }
 
@@ -59,6 +62,7 @@ namespace StrandBerry
             int f = Fruit(i);
             var p = Open(Hues[f], f % 2 == 1, again, back).Box("pad");
             column.AddToClassList("hue");
+            music.Play("day");
             return p;
         }
 
@@ -69,7 +73,13 @@ namespace StrandBerry
             match = null;
             int n = picked.Count;
             var p = Open(Sand, false, Home, null, true);
-            p.Add(new Island("day", 15, 5, new[] { (0, "ok"), (1, "sly"), (6, "scared"), (2, "ok"), (5, "sly") }));
+            music.Play("home");
+            // The chosen fruits stand on the beach, in seating order.
+            string[] moods = { "ok", "sly", "scared", "ok", "sly" };
+            var isle = new Island("day", 15, Mathf.Max(Balance.PracticePlayers, n), picked.Select((f, k) => (f, moods[k % moods.Length])).ToList());
+            // A short screen shows a little less sky.
+            isle.style.marginTop = -Mathf.Clamp(756 - lastFit.y / panel.scale, 0, 40);
+            p.Add(isle);
             var title = p.Text("StrandBerry", "big title");
             title.style.top = Mathf.Max(8, safeTop);
             var b = p.Box("pad home");
@@ -78,33 +88,25 @@ namespace StrandBerry
             for (int f = 0; f < Balance.Fruits; f++)
             {
                 int fruit = f, at = picked.IndexOf(f);
-                var t = grid.Button("tile" + (at < 0 ? " off" : ""), () => { if (!picked.Remove(fruit)) picked.Add(fruit); sounds.Play("tick"); SaveSettings(); Home(); });
+                var t = grid.Button("tile" + (at < 0 ? " off" : ""), () => { if (!picked.Remove(fruit)) picked.Add(fruit); sounds.Play("plop"); SaveSettings(); Home(); });
                 t.Picture("fruit_" + f + "_ok", "tileFruit");
                 t.Text(Texts.Name(f), "tileName");
                 if (at >= 0) t.Text((at + 1).ToString(), "big seat");
             }
-            var set = b.Box("row");
-            set.Button("setting", () => { timer = !timer; SaveSettings(); Home(); }, timer ? T("timerOn", Balance.TurnSeconds) : T("timerOff"));
-            set.Button("setting", () => { sounds.On = !sounds.On; sounds.Play("good"); SaveSettings(); Home(); }, T(sounds.On ? "soundOn" : "soundOff"));
-            set.Button("setting", RulesPage, T("rules"));
-            set.Button("setting other", () => { Texts.Greek = !Texts.Greek; SaveSettings(); Home(); }, T("language"));
+            Settings(b, Home, RulesPage);
             var end = b.Box("end");
             var saved = LoadSaved();
-            if (saved != null) end.Button("dark", () => Resume(saved), T("resume", saved.day));
             end.Button("go", () => NewGame(false), n < Balance.MinPlayers ? T("few") : T("start", n)).SetEnabled(n >= Balance.MinPlayers);
-            end.Button("", () => NewGame(true), T("bots", Mathf.Max(3, n - 1))).SetEnabled(n >= Balance.MinPlayers);
+            var row = end.Box("row duo more");
+            if (saved != null) row.Button("dark choice", () => Resume(saved), T("resume", saved.day));
+            row.Button("choice", () => NewGame(true), n < Balance.PracticePlayers ? T("botsFew") : T("bots", n - 1)).SetEnabled(n >= Balance.PracticePlayers);
         }
 
         void RulesPage()
         {
             var p = Open(White, false, RulesPage, Home).Box("pad");
             p.Text(T("rules"), "big h1");
-            for (int k = 0; k < Texts.Rules.Length; k++)
-            {
-                var r = p.Box("rule");
-                r.Text((k + 1).ToString(), "big ruleNumber");
-                r.Text(Texts.Rules[k][Texts.Greek ? 1 : 0], "grow");
-            }
+            RulesList(p);
             p.Box("end").Button("go", Home, T("back"));
         }
 
@@ -134,23 +136,16 @@ namespace StrandBerry
         {
             var p = OpenFor(i, () => Pass(i, open, turn));
             p.AddToClassList("centre");
+            if (!turn && S.vote.need != Need.None) music.Play("vote");
             if (turn)
             {
                 Hud(p);
-                p.Text(match.LastDay ? T("lastDay") : T("rain", S.rain), "b");
+                p.Text(match.LastDay ? T("lastDay") : T("rainToday", T("rain" + S.rain), Balance.Water(1, S.rain), Balance.Water(Balance.Marks, S.rain)), "b");
             }
             p.Box("disc").Picture(Face(i, "ok"), "discFruit").Pop();
             p.Text(T(match.Practice ? "yourTurn" : "passTo"), "b");
             p.Text(Name(i), "big name");
             p.Add(new HoldButton(open));
-            if (!turn) return;
-            bool sure = false;
-            Button quit = null;
-            quit = p.Button("quiet", () =>
-            {
-                if (sure) { Saved = ""; Home(); return; }
-                sure = true; quit.Q<Label>().text = T("quitSure");
-            }, T("quit"));
         }
 
         // ---- A turn
@@ -162,40 +157,119 @@ namespace StrandBerry
             sun.style.width = Length.Percent(Mathf.Clamp01(left / Balance.TurnSeconds) * 100);
         }
 
+        /// <summary>A turn has four pages: choose a job, play its small game, decide what the camp gets, and trade.</summary>
+        enum Step { Pick, Play, Result, Trade }
+        Step step;
+
+        void Go(Step to, string note = null)
+        {
+            step = to; left = Balance.TurnSeconds;
+            Turn(note);
+        }
+
         void Turn(string note)
         {
-            int i = match.Current; var me = match.P(i);
-            var p = OpenFor(i, () => Turn(note));
+            if (step == Step.Pick) { PickJob(); return; }
+            if (step == Step.Trade) { TradePage(note); return; }
+            if (step == Step.Play)
+            {
+                if (S.haul.job == Job.Fish) { FishGame(); return; }
+                if (S.haul.job == Job.Water) { WaterGame(); return; }
+                if (S.haul.job == Job.Wreck) { WreckGame(); return; }
+                if (S.haul.job == Job.Wood) { JungleGame(); return; }
+                step = Step.Result;     // The raft has no small game.
+            }
+            var p = OpenFor(match.Current, () => Turn(note));
             Clock(p);
             ticking = true;
-            if (S.haul.job != Job.None) { Haul(p); return; }
+            Haul(p, note);
+        }
 
+        /// <summary>Four big buttons that fill the screen. Each one is also a bar: the colour rises to the part of the need that the camp has.</summary>
+        void PickJob()
+        {
+            int i = match.Current, n = match.Living.Count;
+            var p = OpenFor(i, PickJob);
+            Clock(p);
+            ticking = true;
             var who = p.Box("who");
             who.Picture(Face(i, "sly"), "whoFruit");
             who.Text(T("what", Name(i)), "big whoText");
-            Hud(p);
-            if (note != null) p.Text(note, "say b").Pop();
-
-            var jobs = p.Box("jobs");
-            void Do(Job job, string art, string name, string info)
+            VisualElement row = null;
+            void Do(Job job, string art, string name, string info, string camp, string colour, float have, float need)
             {
-                var b = jobs.Button("job", () => { match.Start(job); sounds.Play("good"); Turn(null); });
+                if (row == null || row.childCount == 2) row = p.Box("jobs");
+                var b = row.Button("job", () => { match.Start(job); sounds.Play("pick"); Go(Step.Play); });
+                if (need > 0)
+                {
+                    var fill = b.Q(className: "top").Box("jobFill " + colour);
+                    fill.schedule.Execute(() => fill.style.height = Length.Percent(Mathf.Clamp01(have / need) * 100)).ExecuteLater(60);
+                }
                 b.Picture(art, "jobIcon");
                 b.Text(name, "big jobName");
-                b.Text(info, "jobInfo");
+                b.Text(camp, need > 0 ? "big jobCamp middle" + (have < need && job != Job.Wood ? " low" : "") : "b jobInfo middle");
+                b.Text(info, "jobInfo middle");
             }
-            Do(Job.Fish, "icon_fish", T("fish"), T("fishInfo"));
-            Do(Job.Water, "icon_water", T("waterJob"), T("waterInfo", S.rain));
-            Do(Job.Wood, "icon_wood", T("wood"), T("woodInfo", Balance.SeatWood - S.wood % Balance.SeatWood));
-            Do(Job.Wreck, "icon_wreck", T("wreck"), T("wreckInfo"));
-            if (match.CanSteal)
+            Do(Job.Fish, "icon_fish", T("fish"), T("fishInfo"), T("campHas", S.food, n), "fillFood", S.food, n);
+            Do(Job.Water, "icon_water", T("waterJob"), T("waterInfo", T("rain" + S.rain), Balance.Water(1, S.rain), Balance.Water(Balance.Marks, S.rain)), T("campHas", S.water, n), "fillWater", S.water, n);
+            Do(Job.Wood, "icon_wood", T("wood"), T("woodInfo", Balance.SeatWood - S.wood % Balance.SeatWood), T("seatsHas", Mathf.Min(match.Seats, n), n), "fillWood", S.wood, n * Balance.SeatWood);
+            Do(Job.Wreck, "icon_wreck", T("wreck"), T("wreckInfo"), T("wreckHas"), "", 0, 0);
+            if (match.RaftTempts)
             {
-                var b = p.Button("dark wide", () => { match.Start(Job.Steal); sounds.Play("sly"); Turn(null); });
+                var b = p.Button("dark wide", () => { match.Start(Job.Steal); sounds.Play("sly"); Go(Step.Play); });
                 b.Picture("icon_steal", "wideIcon");
                 var t = b.Box("grow");
-                t.Text(T("steal"), "big wideName"); t.Text(T("stealInfo", match.Seats), "wideInfo");
+                t.Text(T("steal"), "big wideName"); t.Text(T(match.Pact ? "stealPact" : "stealInfo", match.Seats), "wideInfo");
+                b.SetEnabled(match.CanSteal);
             }
-            var bag = p.Box("bag end");
+        }
+
+        /// <summary>One line with a reason to trade. It is true, and it never says who has the thing.</summary>
+        string TradeHint(int i)
+        {
+            var me = match.P(i);
+            var others = match.Living.Where(x => x != i).Select(match.P).ToList();
+            bool Has(Item k) { return others.Any(p => p.Has(k)); }
+            if (me.Has(Item.Gun) && !me.Has(Item.Bullet)) return T(Has(Item.Bullet) ? "hintBullet" : "hintNoBullet");
+            if (me.Has(Item.Bullet) && !me.Has(Item.Gun)) return T(Has(Item.Gun) ? "hintGun" : "hintNoGun");
+            if (!me.Has(Item.Water) && Has(Item.Water)) return T("hintWater");
+            if (!me.Has(Item.Food) && Has(Item.Food)) return T("hintFood");
+            var things = others.SelectMany(p => p.items).Distinct().OrderBy(k => k).ToList();
+            // The same thing for the whole page, another one tomorrow.
+            return things.Count == 0 ? T("hintAny") : T("hintThing", Texts.Lower(things[(S.day + i) % things.Count]));
+        }
+
+        /// <summary>Every turn ends with this page: the job is done, and now a trade. The bag is here too.</summary>
+        void TradePage(string note)
+        {
+            int i = match.Current; var me = match.P(i);
+            var p = OpenFor(i, () => TradePage(note));
+            Clock(p);
+            ticking = true;
+            bool full = me.Bag().Count > 0, open = !S.traded && full && match.Living.Count > 1;
+            if (note != null) p.Text(note, "say b").Pop();
+            if (open)
+            {
+                var deal = p.Box("deal");
+                var head = deal.Box("who");
+                head.Picture("box", "dealBox");
+                var words = head.Box("grow");
+                words.Text(T("tradeAsk"), "big dealTitle");
+                words.Text(TradeHint(i), "dealInfo");
+                var g = deal.Box("dealFaces");
+                var others = match.Living.Where(x => x != i).ToList();
+                foreach (int x in others)
+                {
+                    int to = x;
+                    var b = g.Button("dealFace", () => FillBox(i, to, box => Offer(i, to, box), () => Turn(null)));
+                    if (others.Count == 5 || others.Count == 6) b.style.width = 108;      // Two rows of three.
+                    b.Picture(Face(x, "ok"), "tileFruit");
+                    b.Text(Name(x), "tileName b");
+                }
+            }
+            else p.Text(T(S.traded || full ? "tradeDone" : "tradeEmpty"), "big h2 middle");
+
+            var bag = p.Box("bag");
             bag.Text(T("bag"), "b");
             void Row(string art, string name, string info, string label, Action act)
             {
@@ -207,20 +281,21 @@ namespace StrandBerry
             }
             void Ration(Item k, int n, string words)
             {
-                if (n > 0) Row(IconOf(k), T(words, n), null, T("give"), () => { match.Give(i, k); Turn(T("gave", T("the." + k))); });
+                if (n > 0) Row(IconOf(k), T(words, n), null, T("give"), () => { match.Give(i, k); sounds.Play(k == Item.Food ? "giveFood" : "giveWater"); Turn(T("gave", T("the." + k))); });
             }
             Ration(Item.Food, me.food, "hiddenFood");
             Ration(Item.Water, me.water, "hiddenWater");
             foreach (var g in me.items.GroupBy(k => k).OrderByDescending(g => match.CanUse(i, g.Key)))
             {
                 var k = g.Key;
-                Row(IconOf(k), (g.Count() > 1 ? g.Count() + " x " : "") + Texts.Item(k), T("info." + k), T(k == Item.Gun ? "aim" : "use"),
-                    !match.CanUse(i, k) ? (Action)null : () => { if (Match.Aims(k)) Aim(k); else { sounds.Play("good"); Turn(Tell(match.Use(i, k))); } });
+                Row(IconOf(k), (g.Count() > 1 ? g.Count() + " x " : "") + Texts.Item(k), T(k == Item.Gun && !me.Has(Item.Bullet) ? "info.GunEmpty" : "info." + k), T(k == Item.Gun ? "aim" : "use"),
+                    !match.CanUse(i, k) ? (Action)null : () => { if (Match.Aims(k)) Aim(k); else { sounds.Play("item_" + k); Turn(Tell(match.Use(i, k))); } });
             }
-            if (!S.traded && match.Living.Count > 1) bag.Button("tradeButton", () => Aim(Item.None), T("trade"));
+            if (me.Bag().Count == 0) bag.Text(T("bagEmpty"), "bagInfo");
+            p.Box("end").Button(open ? "dark" : "go", EndTurn, T(open ? "noTrade" : "endTurn"));
         }
 
-        /// <summary>Chooses a fruit for an item, or for a trade when k is None.</summary>
+        /// <summary>Chooses a fruit for an item.</summary>
         void Aim(Item k)
         {
             int i = match.Current;
@@ -228,11 +303,10 @@ namespace StrandBerry
             Clock(p);
             ticking = true;
             var who = p.Box("who");
-            if (k != Item.None) who.Picture(IconOf(k), "whoIcon");
-            who.Text(k == Item.None ? T("tradeWith") : T("aimAt", Texts.Item(k)), "big whoText");
+            who.Picture(IconOf(k), "whoIcon");
+            who.Text(T("aimAt", Texts.Item(k)), "big whoText");
             Faces(p, match.Living.Where(x => x != i), "ok", to =>
             {
-                if (k == Item.None) { FillBox(i, to, box => Offer(i, to, box), () => Turn(null)); return; }
                 var e = match.Use(i, k, to);
                 if (k == Item.Gun) { var note = Tell(e); Bang(() => Turn(note)); return; }
                 sounds.Play("sly");
@@ -243,8 +317,9 @@ namespace StrandBerry
 
         void Faces(VisualElement p, IEnumerable<int> l, string mood, Action<int> pressed)
         {
-            var g = p.Box("grid faces");
-            foreach (int x in l)
+            var all = l.ToList();
+            var g = p.Box("grid faces" + (all.Count > 4 ? " many" : ""));
+            foreach (int x in all)
             {
                 int to = x;
                 var b = g.Button("face", () => pressed(to));
@@ -267,48 +342,43 @@ namespace StrandBerry
             }
         }
 
-        /// <summary>What the chosen job brought. The player decides what the camp gets.</summary>
-        void Haul(VisualElement p)
+        /// <summary>What the chosen job brought. The player decides what the camp gets. note says how the small game went.</summary>
+        void Haul(VisualElement p, string note)
         {
             var h = S.haul;
             var got = p.Box("got");
             var pics = got.Box("haul");
             void Pics(string art, int n) { for (int k = 0; k < n; k++) pics.Picture(art, n == 1 ? "haulOne" : "haulIcon").Pop(k * .07f); }
+            if (note != null && h.job != Job.Wreck) got.Text(note, "say b middle");
             void Words(string head, string info) { got.Text(head, "big h1 middle"); got.Text(info, "info middle"); }
             var row = p.Box("row duo");
             if (h.job == Job.Steal)
             {
                 Pics("icon_steal", 1);
                 Words(T("waitRaft"), T("waitInfo", match.Seats));
-                row.Button("dark choice", () => { match.Cancel(); Turn(null); }, T("goBack"));
+                row.Button("dark choice", () => { match.Cancel(); Go(Step.Pick); }, T("goBack"));
                 row.Button("go choice", () => Bank(false), T("doIt"));
             }
             else if (h.job == Job.Wreck)
             {
                 Pics(IconOf(h.item), 1);
-                Words(Texts.Item(h.item), T("info." + h.item));
+                Words(Texts.Item(h.item), T(h.item == Item.Gun && !match.P(match.Current).Has(Item.Bullet) ? "info.GunEmpty" : "info." + h.item));
+                if (note != null) got.Text(note, "say middle");
                 row.Button("go choice", () => Bank(false), T("toBag"));
             }
-            else if (h.job == Job.Wood && h.bitten)
+            else if (h.job == Job.Wood)
             {
                 Pics("icon_snake", 1);
                 Words(T("bite"), T("biteInfo"));
                 row.Button("go choice", () => Bank(false), T("limp"));
-            }
-            else if (h.job == Job.Wood)
-            {
-                Pics("icon_wood", h.n);
-                Words(Texts.Count("logs", h.n), match.CanCarryMore ? T("logRisk", Balance.SnakeOdds - h.risk) : T("logFull"));
-                row.Button("dark choice", () => { match.Deeper(); sounds.Play(S.haul.bitten ? "bad" : "good"); Turn(null); }, T("more")).SetEnabled(match.CanCarryMore);
-                row.Button("go choice", () => Bank(false), T("takeBack", h.n));
             }
             else
             {
                 bool fish = h.job == Job.Fish;
                 Pics(fish ? "icon_fish" : "icon_water", h.n);
                 Words(T(fish ? "gotFood" : "gotWater", h.n), T("gotInfo"));
-                row.Button("dark choice", () => { sounds.Play("sly"); Bank(true); }, T("hide", h.n - 1));
-                row.Button("go choice", () => Bank(false), h.n == 1 ? T("giveIt") : T("giveAll", h.n));
+                if (h.n > 0) row.Button("dark choice", () => { sounds.Play("sly"); Bank(true); }, T("hide", h.n - 1));
+                row.Button("go choice", () => Bank(false), h.n == 0 ? T("next") : h.n == 1 ? T("giveIt") : T("giveAll", h.n));
             }
         }
 
@@ -324,11 +394,10 @@ namespace StrandBerry
             foreach (var g in match.P(from).Bag().GroupBy(k => k))
             {
                 var k = g.Key;
-                var b = p.Button("wide", () => send(k));
+                var b = p.Button("wide", () => { sounds.Play("boxShut"); send(k); });
                 b.Picture(IconOf(k), "wideIcon");
                 b.Text(Texts.Item(k), "b grow");
             }
-            p.Button("dark", () => send(Item.None), T("empty"));
             p.Box("end").Button("quiet", back, T("back"));
         }
 
@@ -348,32 +417,66 @@ namespace StrandBerry
                 var got = p.Box("got");
                 got.Picture("box", "haulOne").Pop();
                 got.Text(T("offer", Who(from)), "big h1 middle");
-                got.Text(T("offerInfo"), "info middle");
+                bool can = match.P(to).Bag().Count > 0;
+                got.Text(T(can ? "offerInfo" : "offerEmpty"), "info middle");
                 var row = p.Box("row duo");
                 row.Button("dark choice", () => Pass(from, () => Refused(to), false), T("refuse"));
                 row.Button("go choice", () => FillBox(to, from, mine =>
                 {
                     match.Trade(from, to, box, mine);
                     Opened(to, box, () => Pass(from, () => Opened(from, mine, () => Turn(null)), false));
-                }, Answer), T("next"));
+                }, Answer), T("accept"))
+                    .SetEnabled(can);
             }
         }
 
-        void Refused(int by) { S.traded = true; Turn(T("refused", Who(by))); }
+        void Refused(int by) { S.traded = true; sounds.Play("no"); Turn(T("refused", Who(by))); }
 
+        /// <summary>Three beats while the box shakes harder, a moment of silence, and then the lid flies off.</summary>
         void Opened(int by, Item k, Action next)
         {
-            sounds.Play(k == Item.None || Match.Junk(k) ? "bad" : "good");
-            Show();
-            void Show()
+            bool junk = Match.Junk(k);
+            var p = OpenFor(by, () => Opened(by, k, next));
+            var got = p.Box("got");
+            var stage = got.Box("stage");
+            var rays = stage.PictureAt("rays", -590, -590, 1400, 1400);
+            var box = stage.Box("fill");
+            box.PictureAt("box_base", 0, 0, 220, 220);
+            var item = box.PictureAt(IconOf(k), 35, 10, 150, 150);
+            var lid = box.PictureAt("box_lid", 0, 0, 220, 220);
+            rays.style.opacity = 0; item.style.opacity = 0;
+            var words = got.Text(T("opening"), "big h1 middle");
+            var info = got.Text(" ", "info middle");
+            var go = p.Button("go", next, T("next"));
+            go.style.visibility = Visibility.Hidden;
+            int beat = 0;
+            Animate(box, 2f, t =>
             {
-                var p = OpenFor(by, Show);
-                var got = p.Box("got");
-                got.Picture(k == Item.None ? "box" : IconOf(k), "haulOne").Pop();
-                got.Text(k == Item.None ? T("openedNone") : T("opened", Texts.Item(k)), "big h1 middle");
-                got.Text(T("openedInfo"), "info middle");
-                p.Button("go", next, T("next"));
-            }
+                float at = t * 2 / .5f;     // One beat takes half a second.
+                int now = Mathf.Min(3, 1 + (int)at);
+                if (now > beat) { beat = now; sounds.Play("drum" + beat); }
+                float fade = at < 3 ? 1 - at % 1 : 0;
+                box.style.rotate = new Rotate(Mathf.Sin(at * 26) * 4 * beat * fade);
+                box.style.scale = new Scale(Vector2.one * (1 + .05f * beat + .05f * beat * fade));
+            }, () =>
+            {
+                sounds.Play("tada");      // The same for every item, because the others hear it too.
+                words.text = T("opened", Texts.Item(k)); words.Pop();
+                info.text = T("openedInfo");
+                go.style.visibility = Visibility.Visible;
+                item.style.opacity = 1;
+                if (!junk) rays.schedule.Execute(() => rays.style.rotate = new Rotate(Time.unscaledTime * 20 % 360)).Every(16);
+                Animate(lid, .7f, t =>
+                {
+                    lid.style.translate = new Translate(170 * t, -380 * t + 260 * t * t);
+                    lid.style.rotate = new Rotate(150 * t);
+                    lid.style.opacity = Mathf.Clamp01((1 - t) * 3);
+                    float rise = 1 - Mathf.Pow(1 - t, 3);
+                    item.style.scale = new Scale(Vector2.one * (.2f + 1.05f * rise));
+                    item.style.translate = new Translate(0, -46 * rise);
+                    if (!junk) rays.style.opacity = .35f * t;
+                });
+            });
         }
 
         // ---- A shot, for everyone to see
@@ -399,44 +502,92 @@ namespace StrandBerry
         void Report()
         {
             var t = S.today; int n = match.Living.Count; bool last = match.LastDay;
-            string lack = S.water < n ? "noWater" : S.food < n ? "noFood" : null;
+            bool lack = S.water < n || S.food < n;
             var p = Open(White, false, Report, null, true);
-            p.Add(new Island(last ? "storm" : "dusk", S.wood, n, match.Living.Select(i => (Fruit(i), t.steal.Contains(i) ? "sly" : last || lack != null ? "scared" : "ok")).ToList()));
-            page.Text(T("fits", Mathf.Min(match.Seats, n), n), "b fits").style.top = Mathf.Max(10, safeTop);
+            p.Add(new Island(last ? "storm" : "dusk", S.wood, n, match.Living.Select(i => (Fruit(i), t.steal.Contains(i) ? "sly" : last || lack ? "scared" : "ok")).ToList()));
+            music.Play(last ? "vote" : "night");
+            page.Text(T("fits", Mathf.Min(match.Seats, n), n), "b fits").style.top = safeTop + 8;
             var b = p.Box("pad sheet");
             b.Text(last ? T("stormHere") : T("night", S.day), "big h1");
-            void Row(string art, string words, bool bad = false)
+            void Row(string art, string words, string sound, bool bad = false)
             {
                 var r = b.Box("reportRow" + (bad ? " bad" : ""));
                 r.Picture(art, "reportIcon");
                 r.Text(words, "grow" + (bad ? " b" : ""));
+                // One line after the other, each with its own sound.
+                float wait = .35f + (b.childCount - 2) * .4f;
+                r.Pop(wait);
+                if (sound != null) r.schedule.Execute(() => sounds.Play(sound)).ExecuteLater((long)(wait * 1000));
             }
-            foreach (var x in t.shots) Row(x.pan ? "icon_pan" : "icon_gun", T("r.shot", Who(x.by), Texts.Whom(Fruit(x.to))), true);
-            if (t.caught) Row("icon_steal", T(t.steal.Count < t.needed ? "r.few" : "r.many", Names(t.steal), t.needed), true);
-            if (t.fish.who > 0) Row("icon_fish", T("r.fish", t.fish.who, t.fish.got));
-            if (t.water.who > 0) Row("icon_water", T("r.water", t.water.who, t.water.got, S.rain));
-            if (t.wood.who > 0) Row("icon_wood", T("r.wood", t.wood.who, t.wood.got));
-            if (t.wreck > 0) Row("icon_wreck", T("r.wreck", t.wreck));
-            if (t.bitten.Count > 0) Row("icon_snake", T("r.bitten", Names(t.bitten)));
-            if (t.crab.Count > 0) Row("icon_crab", T("r.crab", Names(t.crab)));
-            void Bar(string name, int have, string colour)
+            foreach (var x in t.shots) Row(x.pan ? "icon_pan" : "icon_gun", T("r.shot", Who(x.by), Texts.Whom(Fruit(x.to))), null, true);
+            if (t.caught) Row("icon_steal", T(t.steal.Count < t.needed ? "r.few" : "r.many", Names(t.steal), t.needed), "alarm", true);
+            if (t.fish.who > 0) Row("icon_fish", T("r.fish", t.fish.who, t.fish.got), "splash");
+            if (t.water.who > 0) Row("icon_water", T("r.water", t.water.who, t.water.got), "giveWater");
+            if (t.wood.who > 0) Row("icon_wood", T("r.wood", t.wood.who, t.wood.got), "giveWood");
+            if (t.wreck > 0) Row("icon_wreck", T("r.wreck", t.wreck), "crack");
+            if (t.bitten.Count > 0) Row("icon_snake", T("r.bitten", Names(t.bitten)), "hiss");
+            if (t.crab.Count > 0) Row("icon_crab", T("r.crab", Names(t.crab)), "item_Crab");
+            if (t.shots.Count + t.fish.who + t.water.who + t.wood.who + t.wreck + t.bitten.Count + t.crab.Count == 0 && !t.caught) Row("icon_storm", T("r.quiet"), "night");
+            // A new seat on the raft gets hammered on at the end.
+            if (match.Seats > Mathf.Max(0, S.wood - t.wood.got) / Balance.SeatWood) b.schedule.Execute(() => sounds.Play("build")).ExecuteLater(350 + (b.childCount - 1) * 400);
+            b.Box("end").Button("go", Stock, T("next"));
+        }
+
+        /// <summary>The numbers of the night over the whole screen: what was there, what came in, what goes away and what is left.</summary>
+        void Stock()
+        {
+            var t = S.today; int n = match.Living.Count; bool last = match.LastDay;
+            string lack = S.water < n ? "noWater" : S.food < n ? "noFood" : null;
+            var p = Open(White, false, Stock, Report).Box("pad stock");
+            music.Play(last ? "vote" : "night");
+            p.Text(T(last ? "stockLast" : "stock", n), "big h1");
+            VisualElement Card(string art, string name, string colour, string badge, bool bad)
             {
-                var r = b.Box("needRow");
-                r.Text(name, "b needName");
-                var bar = r.Box("needBar");
-                for (int k = 0; k < n; k++) bar.Box("needPart" + (k < have ? " " + colour : ""));
-                r.Text(have < n ? T("short", n - have) : T("for", have, n), "b needText" + (have < n ? " low" : ""));
+                var c = p.Box("card " + colour);
+                var head = c.Box("who");
+                head.Picture(art, "cardIcon");
+                head.Text(name, "big cardName grow");
+                head.Text(badge, "b badge" + (bad ? " badgeBad" : ""));
+                return c;
             }
-            Bar(T("Water"), S.water, "blue");
-            Bar(T("Food"), S.food, "fishy");
-            if (last) b.Text(T(match.Seats == 1 ? "seatInfo1" : "seatInfo2", match.Seats, n));
-            b.Box("end").Button("go", Dinner, T(last ? "run" : lack ?? "sleep"));
+            void Cells(VisualElement c, params (string number, string words)[] all)
+            {
+                var r = c.Box("cells");
+                foreach (var (number, words) in all)
+                {
+                    var x = r.Box("cell" + (r.childCount == all.Length - 1 ? " cellLast" : ""));
+                    x.Text(number, "big cellNumber"); x.Text(words, "cellText middle");
+                }
+            }
+            void Pips(VisualElement c, int count, Func<int, string> look)
+            {
+                var r = c.Box("pips");
+                for (int k = 0; k < count; k++) r.Box("pip" + (count > 20 ? " pipSmall" : "") + " " + look(k));
+            }
+            void Ration(string art, string name, string colour, int have, int got, string eat, string dinner)
+            {
+                int rest = Mathf.Max(0, have - n);
+                var c = Card(art, name, colour, have < n ? T("short", n - have) : T("enough"), have < n);
+                Cells(c, ((have - got).ToString(), T("c.had")), ("+" + got, T("c.got")), ("-" + n, T(last ? "c.raft" : eat)), have < n ? ((n - have).ToString(), T("c.missing")) : (rest.ToString(), T("c.left")));
+                if (have < n) c.Q(className: "cellLast").AddToClassList("low");
+                // Full: stays. Pale: goes away tonight. Red outline: missing.
+                Pips(c, Mathf.Max(have, n), k => k >= have ? "missing" : k < have - rest ? "leaving" : "");
+                c.Text(have < n ? T(last ? "raftShort" : dinner) : last ? T("raftTakes") : rest >= n ? T("tomorrowOk", n) : T("tomorrowMore", n, n - rest), "b");
+            }
+            Ration("icon_water", T("Water"), "cardWater", S.water, t.water.got, "c.drink", "v.Water");
+            Ration("icon_fish", T("Food"), "cardFood", S.food, t.fish.got, "c.eat", "v.Food");
+            int seats = Mathf.Min(match.Seats, n), more = Mathf.Max(0, n * Balance.SeatWood - S.wood);
+            var raft = Card("icon_wood", T("raft"), "cardWood", T("fits", seats, n), last && seats < n);
+            Cells(raft, (Mathf.Max(0, S.wood - t.wood.got).ToString(), T("c.had")), ("+" + t.wood.got, T("c.got")), (S.wood.ToString(), T("c.wood")), (more.ToString(), T("c.more")));
+            Pips(raft, n, k => k < seats ? "seatPip" : "seatPip leaving");
+            p.Box("end").Button("go", () => { if (!last && lack == null) sounds.Play("munch"); Dinner(); }, T(last ? "run" : lack ?? "sleep"));
         }
 
         // ---- Vote
 
         void Vote()
         {
+            if (match.Pact) { PactStart(); return; }
             var c = match.Candidates;
             if (c.Count == 1) { Judge(c[0], null); return; }
             if (match.Practice) { Ballot(); return; }
@@ -446,6 +597,7 @@ namespace StrandBerry
             void Count()
             {
                 var p = Open(Coral, false, Count).Box("pad centre");
+                music.Play("vote");
                 p.Text(T("v." + S.vote.need), "big h1 middle");
                 p.Text(T("middle"), "info middle");
                 Bats(p);
@@ -459,19 +611,20 @@ namespace StrandBerry
             }
         }
 
-        void Bats(VisualElement p)
+        void Bats(VisualElement p, string words = "bat")
         {
             var l = match.Living.Where(match.HasBat).ToList();
             if (l.Count == 0) return;
             var r = p.Box("say bats");
             r.Picture("icon_bat", "reportIcon");
-            r.Text(T("bat", Names(l)), "b grow");
+            r.Text(T(words, Names(l)), "b grow");
         }
 
         void Ballot()
         {
             var c = match.Candidates; bool solo = match.Practice;
             var p = Open(Coral, false, Ballot).Box("pad");
+            music.Play("vote");
             p.Text(solo ? T("v." + S.vote.need) : T("point"), "big h1 middle");
             p.Text(T(solo ? "tapYours" : "tapMost"), "info middle");
             if (S.vote.need == Need.Raft) p.Text(T("raftHas", match.Seats, S.food, S.water, match.Living.Count), "b middle");
@@ -491,7 +644,13 @@ namespace StrandBerry
         void Judge(int i, string fingers)
         {
             var v = match.Condemn(i);
-            sounds.Play(v.result == Result.Juice || v.result == Result.Salad ? "eat" : v.result == Result.Left ? "bad" : "sly");
+            sounds.Play(v.result == Result.Juice || v.result == Result.Salad ? "eat" : v.result == Result.Left ? "bad" : v.result == Result.Floated ? "splash" : "sly");
+            ShowVerdict(v, fingers, false);
+        }
+
+        void ShowVerdict(Verdict v, string fingers, bool pact)
+        {
+            int i = v.who;
             Show();
             void Show()
             {
@@ -500,7 +659,7 @@ namespace StrandBerry
                 {
                     case Result.Juice: colour = Sea; art = "juice_" + f; head = T("x.Juice", who); info = T("x.JuiceInfo"); break;
                     case Result.Salad: colour = Lime; art = "salad_" + f; head = T("x.Salad", who); info = T("x.SaladInfo"); break;
-                    case Result.Saved: colour = Sun; art = "fruit_" + f + "_sly"; head = T("x.Saved" + v.need, who); info = T(S.vote.need != Need.None ? "x.SavedInfo" : "x.SavedAll"); break;
+                    case Result.Saved: colour = Sun; art = "fruit_" + f + "_sly"; head = T("x.Saved" + v.need, who); info = pact ? T("p.saved") : T(S.vote.need != Need.None ? "x.SavedInfo" : "x.SavedAll"); break;
                     case Result.Left: colour = Sand; art = "fruit_" + f + "_scared"; head = T("x.Left", who); break;
                     default: colour = Sea; art = "icon_jacket"; head = T("x.Floated", who); info = T("x.FloatedInfo"); break;
                 }
@@ -512,50 +671,6 @@ namespace StrandBerry
                 p.Text(info, "info middle");
                 p.Box("end").Button("go", Dinner, T("next"));
             }
-        }
-
-        // ---- The end
-
-        void End()
-        {
-            Saved = "";
-            sounds.Play(S.outcome == Outcome.Nobody ? "bad" : "win");
-            EndPage();
-        }
-
-        void EndPage()
-        {
-            var all = Enumerable.Range(0, S.players.Count).ToList();
-            var home = all.Where(i => match.P(i).gone).ToList();
-            bool bots = match.Practice;
-            var p = Open(White, false, EndPage, Home, true);
-            p.Add(new Island(S.outcome == Outcome.All ? "day" : S.outcome == Outcome.Stolen ? "dusk" : "storm", S.wood, home.Count, new (int, string)[0],
-                home.Select(i => (Fruit(i), S.outcome == Outcome.Stolen ? "sly" : "ok")).ToList()));
-            var b = p.Box("pad sheet");
-            b.Text(T("e." + S.outcome, home.Count, all.Count), "big h1");
-            b.Text(T("truth"), "big h2");
-            foreach (int i in all.OrderByDescending(i => S.secrets.Count(x => x.who == i)))
-            {
-                var me = match.P(i);
-                var r = b.Box("truth");
-                r.Picture(Face(i, me.gone ? "ok" : "dead"), "truthFruit" + (me.gone ? "" : " faded"));
-                var t = r.Box("grow");
-                t.Text(Name(i), "b truthName");
-                var deeds = S.secrets.Where(x => x.who == i).GroupBy(Deed).Select(g => g.Count() > 1 ? T("times", g.Key, g.Count()) : g.Key).ToList();
-                var junk = me.items.Where(Match.Junk).Select(Texts.Lower).ToList();
-                t.Text(T("f." + me.fate) + " " + (deeds.Count > 0 ? T("secretly", string.Join(", ", deeds)) : T("straight")) + (junk.Count > 0 ? " " + T("kept", string.Join(", ", junk)) : ""), "bagInfo");
-            }
-            var end = b.Box("end");
-            end.Button("go", () => NewGame(bots), T("again"));
-            end.Button("", Home, T("change"));
-        }
-
-        string Deed(Secret x)
-        {
-            if (x.target < 0) return T("d." + x.deed);
-            int f = Fruit(x.target);
-            bool owner = x.deed == StrandBerry.Deed.Crab || x.deed == StrandBerry.Deed.Looked || x.deed == StrandBerry.Deed.StoleItem;
-            return T("d." + x.deed, owner ? Texts.Whose(f) : Texts.Whom(f), x.item == Item.None ? "" : Texts.Lower(x.item));
         }
     }
 }

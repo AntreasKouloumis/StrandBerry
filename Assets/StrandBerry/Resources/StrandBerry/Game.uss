@@ -1,28 +1,32 @@
-/* Sizes are in units of a 400 wide screen. */
+/* Sizes are in units of a 400 wide screen.
+   The grid: 8 columns of 40 with 8 between them and 12 at both sides. A part is 40, 88, 184 or 376 wide, and heights and spaces are multiples of 8.
+   A row of parts has a margin of -4 and each part has 4, so the outer edges stay in line with everything else. */
 .root { background-color: #0c5f77; align-items: center; }
 .column { width: 400px; height: 100%; color: #12303a; overflow: hidden; }
 .onDark { color: #ffffff; }
 .scroll { flex-grow: 1; }
 .content { flex-grow: 1; flex-shrink: 0; min-height: 100%; }
-.pad { flex-grow: 1; flex-shrink: 0; padding: 12px 16px 16px 16px; }
-.pad > * { margin-bottom: 12px; flex-shrink: 0; }
+.pad { flex-grow: 1; flex-shrink: 0; padding: 8px 12px 16px 12px; }
+.pad > * { margin-bottom: 8px; flex-shrink: 0; }
 .centre { align-items: center; }
 .centre > .end, .centre > .hud, .centre > .hold, .centre > .bats { align-self: stretch; }
 .grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .end { margin-top: auto; margin-bottom: 0; }
-.end > .btn { margin-top: 10px; }
+.end > .btn { margin-top: 8px; }
 .at { position: absolute; }
+.fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .picture { -unity-background-scale-mode: scale-to-fit; flex-shrink: 0; }
+.stretched { -unity-background-scale-mode: stretch-to-fill; }
 
 /* Text. Greek letters need their own fonts. */
 .text { white-space: normal; font-size: 16px; margin: 0; padding: 0; }
-.latin { -unity-font-definition: resource("StrandBerry/Fonts/Figtree-Medium"); }
-.latin .b, .latin .label { -unity-font-definition: resource("StrandBerry/Fonts/Figtree-ExtraBold"); }
-.latin .big, .latin .go > .label { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); }
-.greek, .greek .b, .greek .label, .latin .other > .label { -unity-font-definition: resource("StrandBerry/Fonts/Commissioner"); }
+/* English has one font for everything. A little space between the letters keeps small words easy to read. */
+.latin .text { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); letter-spacing: 0.5px; }
+.latin .h1, .latin .name, .latin .title { letter-spacing: 0; }
+.greek .text, .greek .b, .greek .label { -unity-font-definition: resource("StrandBerry/Fonts/Commissioner"); }
 .greek .b, .greek .label { -unity-font-style: bold; }
-.greek .big, .greek .go > .label { -unity-font-definition: resource("StrandBerry/Fonts/DelaGothicOne"); -unity-font-style: normal; }
-.greek .title { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); }
+.greek .big, .greek .go > .label, .latin .other > .label { -unity-font-definition: resource("StrandBerry/Fonts/DelaGothicOne"); -unity-font-style: normal; }
+.greek .title, .greek .other > .label { -unity-font-definition: resource("StrandBerry/Fonts/BagelFatOne-Regular"); -unity-font-style: normal; }
 .h1 { font-size: 33px; }
 .greek .h1 { font-size: 26px; }
 .h2 { font-size: 20px; }
@@ -31,23 +35,38 @@
 .middle { -unity-text-align: middle-center; }
 .low { color: #c9251a; }
 
-/* Buttons stand on a darker lower edge. */
-.btn { background-color: #ffffff; color: #12303a; border-radius: 18px; border-width: 0; border-bottom-width: 4px; border-bottom-color: rgba(18, 48, 58, 0.28); min-height: 56px; padding: 8px 14px; margin: 0; align-items: center; justify-content: center; }
-.btn:active { translate: 0 3px; border-bottom-width: 1px; }
+/* A button is its own darker lower edge. Its face, .top, lies on it and ends 4 units higher, with the same corners, so nothing sticks out at the sides. */
+.btn { background-color: #bccace; color: #12303a; border-radius: 16px; border-width: 0; min-height: 56px; padding: 8px 12px 12px 12px; margin: 0; align-items: center; justify-content: center; }
+.top { position: absolute; left: 0; right: 0; top: 0; bottom: 4px; border-radius: 16px; background-color: #ffffff; overflow: hidden; }
+.btn:active { translate: 0 2px; }
 .btn:disabled { opacity: 0.5; }
 .label { font-size: 17px; -unity-text-align: middle-center; }
-.go { background-color: #e0402f; color: #ffffff; min-height: 66px; }
+.go { background-color: #a02a1d; color: #ffffff; min-height: 64px; }
+.go > .top { background-color: #e0402f; }
 .go > .label { font-size: 23px; }
 .greek .go > .label { font-size: 18px; }
-.dark { background-color: #12303a; color: #ffffff; border-bottom-color: #061a21; }
-.light { background-color: #ffffff; color: #12303a; }
-.quiet { background-color: rgba(0, 0, 0, 0); color: #12303a; border-bottom-width: 0; min-height: 44px; }
+.dark { background-color: #050f13; color: #ffffff; }
+.dark > .top { background-color: #12303a; }
+.light { background-color: #bccace; color: #12303a; }
+.light > .top { background-color: #ffffff; }
+.quiet { background-color: rgba(0, 0, 0, 0); color: #12303a; min-height: 48px; padding: 8px 12px; }
+.quiet > .top { display: none; }
 .onDark .quiet { color: #ffffff; }
 .quiet > .label { font-size: 15px; }
 .row { flex-direction: row; }
 .choice { flex-grow: 1; flex-basis: 0; min-height: 80px; }
-.duo { margin-left: -6px; margin-right: -6px; margin-bottom: 0; }
-.duo > .choice { margin: 0 6px; }
+.duo { margin-left: -4px; margin-right: -4px; margin-bottom: 0; }
+.duo > .choice { margin: 0 4px; }
+
+/* The menu */
+.burger { position: absolute; right: 12px; width: 40px; height: 40px; min-height: 40px; padding: 0 0 4px 0; border-radius: 12px; }
+.burger > .top { border-radius: 12px; }
+.burgerLine { width: 20px; height: 3px; border-radius: 2px; margin: 2px 0; background-color: #12303a; }
+.menu { position: absolute; top: 0; bottom: 0; left: 0; right: 0; align-items: center; background-color: rgba(5, 15, 19, 0.6); color: #12303a; }
+.menuCard { width: 400px; padding: 16px 12px; border-radius: 24px; background-color: #f7c36c; flex-shrink: 1; }
+.menuCard > .btn { margin-top: 8px; }
+.menuInfo { margin-top: 8px; }
+.menuScroll { flex-shrink: 1; }
 
 /* Movement */
 .pop { transition-property: scale, opacity; transition-duration: 0.3s; transition-timing-function: ease-out-back; }
@@ -57,79 +76,157 @@
 .island { width: 400px; height: 320px; flex-shrink: 0; overflow: hidden; }
 /* The raft: a number on every finished seat, and the total in words. */
 .spotNumber { color: #12303a; -unity-text-align: middle-center; }
-.fits { position: absolute; right: 10px; background-color: #ffffff; color: #12303a; border-radius: 14px; padding: 4px 12px; font-size: 15px; }
+.fits { position: absolute; right: 60px; background-color: #ffffff; color: #12303a; border-radius: 12px; height: 40px; padding: 0 12px; font-size: 15px; -unity-text-align: middle-center; }
 .title { position: absolute; left: 0; right: 0; font-size: 46px; -unity-text-align: upper-center; color: #000000; }
-.home { background-color: #f7c36c; }
+.home { background-color: #f7c36c; margin-top: -24px; }
+.home > .grid { margin-bottom: 0; }
+.home .tile { min-height: 88px; }
+.home .tile > .tileFruit { width: 50px; height: 55px; }
+.more { margin-top: 8px; }
+.more > .choice { min-height: 56px; }
 .grid { flex-direction: row; flex-wrap: wrap; margin-left: -4px; margin-right: -4px; }
-.tile { width: 84px; margin: 0 4px 8px 4px; padding: 5px 2px; min-height: 88px; }
-.off { background-color: #ffe3a6; border-bottom-color: #ffe3a6; }
+/* Four parts that fill a row to the last unit can wrap by a rounding error, so they start 2 units smaller and grow. */
+.tile { width: 86px; max-width: 88px; flex-grow: 1; margin: 0 4px 8px 4px; padding: 4px 2px 8px 2px; min-height: 96px; }
+.off { background-color: #ffe3a6; }
+.off > .top { background-color: #ffe3a6; }
 .off > .tileFruit { opacity: 0.45; }
-.tileFruit { width: 54px; height: 60px; }
+.tileFruit { width: 56px; height: 62px; }
 .tileName { font-size: 13px; -unity-text-align: middle-center; }
 .greek .tileName { font-size: 12px; }
-.seat { position: absolute; left: 4px; top: 4px; width: 22px; height: 22px; border-radius: 11px; background-color: #12303a; color: #ffffff; font-size: 13px; -unity-text-align: middle-center; }
-.setting { flex-grow: 1; flex-basis: 0; min-height: 44px; padding: 4px; background-color: #ffe3a6; border-bottom-width: 0; margin: 0 3px; }
-.setting > .label { font-size: 13px; }
+.seat { position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 12px; background-color: #12303a; color: #ffffff; font-size: 14px; -unity-text-align: middle-center; }
+.setting { width: 86px; max-width: 88px; flex-grow: 1; min-height: 48px; margin: 0 4px 8px 4px; padding: 4px; background-color: #ffe3a6; }
+.setting > .top { background-color: #ffe3a6; bottom: 0; }
+.off > .top { bottom: 0; }
+.setting > .label { font-size: 14px; white-space: nowrap; }
+.greek .setting > .label { font-size: 13px; }
+.latin .other > .label { font-size: 12px; letter-spacing: 0; }
 
-/* Rules */
-.rule { flex-direction: row; }
-.ruleNumber { width: 30px; font-size: 18px; color: #e0402f; }
+/* Rules: a card has pictures, a title and one line. */
+.rule { width: 180px; flex-grow: 1; margin: 0 4px 8px 4px; padding: 8px; border-radius: 16px; align-items: center; background-color: #fff0cc; }
+.rule1, .rule6 { background-color: #d3effa; }
+.rule2, .rule5 { background-color: #ffe0d6; }
+.rule3, .rule4 { background-color: #e2f3d3; }
+.ruleArt { flex-direction: row; align-items: center; justify-content: center; height: 40px; }
+.rulePic { width: 38px; height: 38px; margin: 0 1px; }
+.ruleFruit { width: 36px; height: 40px; margin: 0 2px; }
+.ruleSign { font-size: 24px; margin: 0 4px; color: #e0402f; }
+.ruleTitle { font-size: 17px; margin-top: 2px; }
+.greek .ruleTitle { font-size: 14px; }
+.ruleLine { font-size: 14px; margin-top: 0; }
+.greek .ruleLine { font-size: 13px; }
 
 /* Heads-up display */
-.hud { flex-direction: row; background-color: #ffffff; border-radius: 18px; padding: 8px 4px; color: #12303a; }
+.hud { flex-direction: row; background-color: #ffffff; border-radius: 16px; padding: 8px 0; color: #12303a; }
 .hudPart { flex-grow: 1; flex-basis: 0; align-items: center; }
-.hudIcon { width: 30px; height: 30px; }
+.hudIcon { width: 32px; height: 32px; }
 .hudNumber { font-size: 19px; -unity-text-align: middle-center; }
 .greek .hudNumber { font-size: 14px; }
-.hudText { font-size: 12px; -unity-text-align: middle-center; }
+.hudText { font-size: 13px; -unity-text-align: middle-center; }
 
 /* Passing the phone */
-.disc { width: 270px; height: 270px; border-radius: 135px; background-color: rgba(255, 255, 255, 0.45); align-items: center; justify-content: center; margin-top: auto; }
+.disc { width: 280px; height: 280px; border-radius: 140px; background-color: rgba(255, 255, 255, 0.45); align-items: center; justify-content: center; margin-top: auto; }
 .discFruit { width: 208px; height: 232px; }
 .name { font-size: 50px; margin-top: -8px; margin-bottom: auto; -unity-text-align: middle-center; }
 .greek .name { font-size: 40px; }
-.hold { background-color: #12303a; color: #ffffff; min-height: 80px; overflow: hidden; }
+.hold { background-color: #050f13; color: #ffffff; min-height: 80px; }
+.hold > .top { background-color: #12303a; }
 .holdBar { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: #e0402f; }
 .holdText { font-size: 24px; }
 .greek .holdText { font-size: 20px; }
 
-/* A turn */
-.sun { height: 10px; border-radius: 5px; background-color: rgba(18, 48, 58, 0.25); overflow: hidden; }
-.sunBar { height: 100%; border-radius: 5px; background-color: #ffffff; }
+/* A turn. The clock lies in the strip beside the menu button. */
+.sun { position: absolute; left: 12px; right: 60px; top: -24px; height: 8px; border-radius: 4px; background-color: rgba(18, 48, 58, 0.25); overflow: hidden; }
+.sunBar { height: 100%; border-radius: 4px; background-color: #ffffff; }
 .who { flex-direction: row; align-items: center; }
-.whoFruit { width: 58px; height: 65px; margin-right: 10px; }
-.whoIcon { width: 52px; height: 52px; margin-right: 10px; }
+.whoFruit { width: 56px; height: 62px; margin-right: 8px; }
+.whoIcon { width: 56px; height: 56px; margin-right: 8px; }
 .whoText { font-size: 25px; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .greek .whoText { font-size: 20px; }
-.jobs { flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-bottom: 0; }
-.job { width: 178px; min-height: 112px; margin-bottom: 12px; padding: 6px; }
-.jobIcon { width: 54px; height: 54px; }
-.jobName { font-size: 22px; }
-.greek .jobName { font-size: 17px; }
-.jobInfo { font-size: 14px; }
+/* Two rows of two jobs share all the free height. */
+.jobs { flex-direction: row; flex-grow: 1; flex-basis: 0; min-height: 208px; margin-left: -4px; margin-right: -4px; }
+.job { flex-grow: 1; flex-basis: 0; margin: 0 4px; padding: 8px 8px 12px 8px; }
+/* The button is a fill bar. The colour lies behind the picture and the words. */
+.jobFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; transition-property: height; transition-duration: 0.6s; transition-timing-function: ease-out; }
+.fillFood { background-color: #ffc4b0; }
+.fillWater { background-color: #a9e0f7; }
+.fillWood { background-color: #e6c59c; }
+.jobIcon { width: 120px; height: 120px; }
+.jobName { font-size: 32px; }
+.greek .jobName { font-size: 23px; }
+.jobCamp { font-size: 23px; }
+.greek .jobCamp { font-size: 17px; }
+.jobInfo { font-size: 15px; }
 .wide { flex-direction: row; justify-content: flex-start; }
-.wideIcon { width: 44px; height: 44px; margin-right: 12px; background-color: #ffffff; border-radius: 12px; }
+.wideIcon { width: 48px; height: 48px; margin-right: 8px; background-color: #ffffff; border-radius: 12px; }
 .wideName { font-size: 19px; }
 .greek .wideName { font-size: 16px; }
 .wideInfo { font-size: 14px; }
-.bag { background-color: #12303a; color: #ffffff; border-radius: 20px; padding: 12px; }
+.bag { background-color: #12303a; color: #ffffff; border-radius: 16px; padding: 12px; }
 .bagRow { flex-direction: row; align-items: center; margin-top: 8px; }
-.bagIcon { width: 38px; height: 38px; margin-right: 10px; }
+.bagIcon { width: 40px; height: 40px; margin-right: 8px; }
 .bagInfo { font-size: 14px; }
-.bagButton { min-height: 44px; margin-left: 8px; border-bottom-width: 0; }
+.bagButton { min-height: 40px; width: 88px; padding: 4px; margin-left: 8px; background-color: #ffffff; }
+.bagButton > .top { bottom: 0; }
 .bagButton > .label { font-size: 15px; }
-.tradeButton { min-height: 44px; margin-top: 10px; background-color: #ffd05a; border-bottom-width: 0; }
-.say { background-color: #ffffff; color: #12303a; border-radius: 14px; padding: 10px 14px; }
+/* The trade comes first on its page, in yellow. */
+.deal { background-color: #ffd05a; color: #12303a; border-radius: 16px; padding: 8px; }
+.dealBox { width: 72px; height: 72px; margin-right: 8px; }
+.dealTitle { font-size: 26px; }
+.greek .dealTitle { font-size: 19px; }
+.dealInfo { font-size: 15px; }
+.dealFaces { flex-direction: row; flex-wrap: wrap; margin: 8px -4px -4px -4px; }
+.dealFace { width: 80px; flex-grow: 1; margin: 0 4px 8px 4px; padding: 4px 2px 8px 2px; min-height: 96px; }
+.say { background-color: #ffffff; color: #12303a; border-radius: 16px; padding: 8px 12px; }
 .got { flex-grow: 1; align-items: center; justify-content: center; }
-.got > * { margin-bottom: 14px; }
+.got > * { margin-bottom: 16px; }
 .haul { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-.haulIcon { width: 82px; height: 82px; margin: 3px; }
-.haulOne { width: 170px; height: 170px; }
+.haulIcon { width: 80px; height: 80px; margin: 4px; }
+.haulOne { width: 168px; height: 168px; }
+.stage { width: 220px; height: 220px; margin-top: 60px; }
+
+/* The small games. The free space below the words takes the touches. */
+.space { flex-grow: 1; min-height: 380px; margin-bottom: 0; }
+.shadowFish > .picture { -unity-background-image-tint-color: rgba(6, 50, 66, 0.75); }
+.bucket { position: absolute; left: 6px; right: 6px; top: 4px; bottom: 6px; }
+/* The opening in bucket_front.png. ArtSource/bucket.py sets its place. */
+.bucketIn { position: absolute; left: 17%; right: 17%; top: 23.5%; bottom: 9.5%; overflow: hidden; }
+.line { position: absolute; width: 3px; height: 1200px; background-color: #f4f8f9; }
+.bucketWater { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background-color: #35b4e6; border-top-width: 5px; border-top-color: #9be0f8; }
+.drop { position: absolute; left: 0; top: 0; width: 3px; height: 26px; border-radius: 2px; background-color: rgba(27, 110, 160, 0.45); }
+.stream { position: absolute; left: 47%; width: 6%; top: 0; bottom: 11%; background-color: #35b4e6; border-radius: 12px; }
+.crate { flex-grow: 1; flex-basis: 0; min-height: 120px; margin-bottom: 8px; background-color: #5c9fb8; }
+.crate > .top { background-color: #8fd0e6; }
+.crateArt { width: 150px; height: 150px; flex-shrink: 1; }
+.crateItem { position: absolute; width: 130px; height: 130px; }
+
+/* The bucket has a mark for each amount. The one the water has reached lights up. */
+.mark { position: absolute; left: 0; right: 0; border-top-width: 4px; border-top-color: #12303a; align-items: center; justify-content: center; }
+.markNumber { font-size: 34px; color: #12303a; }
+.markTop { background-color: rgba(255, 197, 45, 0.85); border-top-width: 0; border-bottom-width: 0; }
+.markTop > .markNumber { font-size: 28px; }
+.markOn { background-color: rgba(255, 255, 255, 0.45); }
+.markOn > .markNumber { font-size: 44px; }
+.markTop.markOn { background-color: #7cc644; }
+.markTop.markOn > .markNumber { font-size: 30px; }
+
+/* The jungle */
+.jungle { flex-grow: 1; overflow: hidden; background-color: #06180f; }
+.jungleFront { flex-grow: 1; }
+.jungleLog { width: 62px; height: 62px; margin: 2px; }
+.jungleRisk { align-self: center; }
+.jungleCount { margin-bottom: 8px; }
+.walkWords { margin-top: 72px; }
+.eyes { position: absolute; left: 160px; width: 80px; top: 40%; flex-direction: row; justify-content: space-between; }
+.eye { width: 26px; height: 16px; border-radius: 13px; background-color: #ffe14a; border-left-width: 10px; border-right-width: 10px; border-color: #ffe14a; }
+.eye { background-color: #12303a; }
 
 /* Fruits to choose from */
-.faces { justify-content: center; }
-.face { width: 112px; margin: 0 5px 10px 5px; min-height: 128px; padding: 8px 4px; }
-.faceFruit { width: 82px; height: 92px; }
+
+.face { width: 184px; flex-grow: 1; margin: 0 4px 8px 4px; min-height: 144px; padding: 8px 4px 12px 4px; }
+.faceFruit { width: 88px; height: 98px;
+}
+.many > .face { min-height: 112px; }
+.many > .face > .faceFruit { width: 64px; height: 71px; }
 
 /* Pictures of what happened */
 .plate { width: 280px; height: 256px; margin-top: auto; }
@@ -139,28 +236,140 @@
 .bats { flex-direction: row; align-items: center; }
 
 /* Night */
-.sheet { background-color: #ffffff; color: #12303a; border-top-left-radius: 26px; border-top-right-radius: 26px; margin-top: -24px; }
-.reportRow { flex-direction: row; align-items: center; margin-bottom: 7px; }
-.reportIcon { width: 34px; height: 34px; margin-right: 10px; }
-.bad { background-color: #ffe1dc; border-radius: 12px; padding: 6px 10px; }
-.needRow { flex-direction: row; align-items: center; margin-bottom: 8px; }
-.needName { width: 68px; }
-.needBar { flex-direction: row; flex-grow: 1; margin-right: 8px; }
-.needPart { flex-grow: 1; height: 20px; border-radius: 5px; background-color: #dfe8ea; margin-right: 3px; }
-.blue { background-color: #35b4e6; }
-.fishy { background-color: #ff8d6b; }
-.needText { width: 88px; font-size: 15px; -unity-text-align: middle-right; }
+.sheet { background-color: #ffffff; color: #12303a; border-top-left-radius: 24px; border-top-right-radius: 24px; margin-top: -24px; }
+.reportRow { flex-direction: row; align-items: center; margin-bottom: 8px; }
+.reportRow > .text { font-size: 19px; }
+.reportIcon { width: 48px; height: 48px; margin-right: 8px; }
+.bad { background-color: #ffe1dc; border-radius: 16px; padding: 8px; }
+/* The numbers of the night: three cards share the whole screen. */
+.stock { padding-top: 0; padding-bottom: 16px; }
+.card { flex-grow: 1; margin-bottom: 8px; border-radius: 16px; padding: 4px 8px; justify-content: space-around; }
+.cardWater { background-color: #d3effa; }
+.cardFood { background-color: #ffe0d6; }
+.cardWood { background-color: #f3e0c8; }
+.cardIcon { width: 40px; height: 40px; margin-right: 8px; }
+.cardName { font-size: 27px; }
+.greek .cardName { font-size: 21px; }
+.badge { background-color: #3f8a1d; color: #ffffff; border-radius: 16px; padding: 4px 12px; font-size: 16px; }
+.badgeBad { background-color: #c9251a; }
+.cardWood .badge { background-color: #96613c; }
+.cardWood .badgeBad { background-color: #c9251a; }
+.cells { flex-direction: row; margin: 0 -4px 4px -4px; }
+.cell { flex-grow: 1; flex-basis: 0; align-items: center; background-color: rgba(255, 255, 255, 0.65); border-radius: 12px; margin: 0 4px; padding: 4px 0; }
+.cellLast { background-color: #ffffff; }
+.cellNumber { font-size: 31px; }
+.greek .cellNumber { font-size: 25px; }
+.cellText { font-size: 13px; }
+.pips { flex-direction: row; flex-wrap: wrap; margin: 2px 0 4px 0; }
+.pip { width: 26px; height: 20px; border-radius: 7px; margin: 0 5px 5px 0; background-color: #1b9bd1; }
+.pipSmall { width: 17px; height: 14px; border-radius: 5px; margin: 0 4px 4px 0; }
+.cardFood .pip { background-color: #f0633a; }
+.cardWood .pip { background-color: #96613c; }
+.pip.leaving { opacity: 0.32; }
+.card .pip.missing { background-color: rgba(0, 0, 0, 0); border-width: 3px; border-color: #c9251a; }
+.pip.seatPip { flex-grow: 1; }
 
 /* The end */
-.truth { flex-direction: row; align-items: center; }
-.truthFruit { width: 50px; height: 56px; margin-right: 10px; }
-.truthName { font-size: 17px; }
-.faded { opacity: 0.6; }
+.party { overflow: hidden; }
+.outcome { margin-top: 6px; }
+.winnerWord { font-size: 44px; margin-top: 4px; -unity-text-align: middle-center; }
+.greek .winnerWord { font-size: 32px; }
+.winnerNames { font-size: 22px; }
+.crown { position: absolute; left: 24%; width: 52%; height: 47%; top: -24%; }
+/* The raft with everybody on it lies on open water. */
+.voyage { width: 400px; height: 350px; margin: auto -12px; }
+.swimmer { width: 104px; height: 108px; }
+.swimmerFruit { position: absolute; left: 10px; top: 0; width: 84px; height: 94px; }
+.swimmerJacket { position: absolute; left: 24px; top: 46px; width: 56px; height: 56px; }
+.confetti { position: absolute; left: 0; top: 0; width: 10px; height: 16px; border-radius: 2px; }
+.losers { margin-top: auto; margin-bottom: auto; }
+.loser { width: 104px; height: 116px; margin: 8px; }
+.window { flex-grow: 1; min-height: 340px; overflow: hidden; }
+.roll { position: absolute; left: 0; right: 0; top: 0; }
 
 /* Space between the parts of a page. It stands last, because .btn and .text set their own margin to 0. */
-.pad > .btn, .pad > .text { margin-bottom: 10px; }
+.pad > .btn, .pad > .text { margin-bottom: 8px; }
 .pad > .name { margin-bottom: auto; }
-.got > .text { margin-bottom: 14px; }
+.pad > .fill { margin-bottom: 0;
+}
+.pad > .sun { margin-bottom: 0; }
+.stock > .text { margin-bottom: 4px; }
+/* The title lies in the strip beside the menu button. */
+.stock > .h1 { margin-top: -44px; margin-right: 52px; margin-bottom: 8px; }
+.stock > .card { margin-bottom: 8px; }
+.stock > .end > .btn { margin-top: 0; }
+.got > .text { margin-bottom: 16px; }
 
 /* On the colour of a fruit the main button is white. Red would be lost on the strawberry. */
-.hue .go { background-color: #ffffff; color: #12303a; }
+.hue .go { background-color: #bccace; color: #12303a;
+}
+.hue .go > .top { background-color: #ffffff; }
+
+/* The pact for 2 or 3 fruits */
+.pactTop { margin-top: auto; }
+.pactChoice { min-height: 128px; padding: 12px 12px 16px 12px; }
+.pactTitle { font-size: 34px; }
+.greek .pactTitle { font-size: 25px; }
+.pactList { margin-top: auto; margin-bottom: auto; }
+.pactCard { flex-direction: row; align-items: center; flex-wrap: wrap; background-color: #ffffff; color: #12303a; border-radius: 16px; padding: 12px; margin-bottom: 8px; }
+.pactWord { width: 100%; font-size: 30px; margin-top: 6px; -unity-text-align: middle-center; }
+.greek .pactWord { font-size: 21px; }
+.pactKind { background-color: #a6dd78; }
+.pactMean { background-color: #ff8f7a; }
+
+/* The last picture on the island */
+.at.head { overflow: hidden; }
+.splash { background-color: #d7f3ff; border-radius: 6px; }
+.finaleStorm > .h1 { color: #ffffff; }
+.finaleText { color: #12303a; margin-top: 4px; }
+.menuCard > .grid { margin-bottom: 0; }
+
+
+/* A spill runs over the edge of the bucket and down its front. */
+.flood { position: absolute; top: 17%; height: 0; background-color: #8bdaf6; border-left-width: 4px; border-left-color: #c4eefb; border-bottom-left-radius: 20px; border-bottom-right-radius: 20px; }
+.floodTop { position: absolute; left: 9%; right: 9%; top: 12.5%; height: 9%; border-radius: 40px; background-color: #35b4e6; border-top-width: 5px; border-top-color: #9be0f8; }
+.puddle { position: absolute; left: -2%; right: -2%; bottom: -1%; height: 7%; border-radius: 40px; background-color: #35b4e6; }
+
+/* A fight after two betrayals */
+.pactSum { margin-top: 16px; }
+.ring { height: 176px; }
+.facts { margin-top: 8px; }
+.fact { flex-direction: row; align-items: center; min-height: 48px; padding: 8px 12px; margin-bottom: 8px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.12); }
+.factBad { background-color: #a5302a; }
+.factPic { width: 36px; height: 40px; margin-right: 12px; }
+
+/* The newspaper. It stands after the other fonts, because it has its own. */
+.paper { padding: 12px; margin-bottom: 24px; background-color: #f0e7d0; }
+/* A clip with round corners also works while the paper turns. A square one does not. */
+.paperHalf { border-radius: 1px; overflow: hidden; background-color: #f0e7d0; }
+.paperBack { background-color: #b9ad90; }
+.paper .text { -unity-font-definition: resource("StrandBerry/Fonts/NotoSerif-Regular"); -unity-font-style: normal; letter-spacing: 0; font-size: 14px; color: #2a251d; }
+.paper .ink { -unity-font-definition: resource("StrandBerry/Fonts/NotoSerif-Bold"); }
+.paper .tiny { font-size: 12px; }
+.ears { flex-direction: row; justify-content: space-between; border-bottom-width: 1px; border-bottom-color: #2a251d; padding-bottom: 2px; }
+.paper .masthead { font-size: 38px; white-space: nowrap; }
+.greek .paper .masthead { font-size: 33px; margin: 4px 0; }
+.rules2 { height: 5px; border-top-width: 3px; border-bottom-width: 1px; border-color: #2a251d; }
+.paper .headline { font-size: 29px; margin-top: 4px; }
+.greek .paper .headline { font-size: 25px; }
+.paper .subline { margin-bottom: 8px; }
+.photo { background-color: #cdc3a8; border-width: 1px; border-color: #2a251d; border-radius: 1px; overflow: hidden; }
+.lead { height: 216px; }
+.leadIsle { position: absolute; left: -24px; top: -72px; }
+.caption { margin-top: 2px; margin-bottom: 8px; }
+.columns { flex-direction: row; margin-bottom: 8px; }
+.column { flex-grow: 1; flex-basis: 0; }
+.column > .text { margin-bottom: 6px; }
+.between { width: 1px; margin: 0 8px; background-color: #2a251d; }
+.noLine { background-color: rgba(0, 0, 0, 0); }
+.boxed { border-width: 1px; border-color: #2a251d; padding: 6px 8px; }
+.paper .storyHead { font-size: 17px; margin-bottom: 4px; }
+.paper .banner { font-size: 21px; color: #f0e7d0; background-color: #2a251d; padding: 2px 0 4px 0; margin-bottom: 8px; }
+.story { border-bottom-width: 1px; border-bottom-color: #2a251d; padding-bottom: 6px; margin-bottom: 8px; }
+.storyPhoto { height: 124px; align-items: center; justify-content: flex-end; margin-bottom: 4px; }
+.heroPhoto { width: 150px; height: 184px; align-items: center; justify-content: flex-end; margin-right: 12px; }
+.photoFruit { width: 104px; height: 116px; }
+.heroPhoto > .photoFruit { width: 132px; height: 147px; }
+.photoDish { width: 140px; height: 120px; }
+.paper .crown { top: -9%; }
+.hero { border-top-width: 3px; border-top-color: #2a251d; margin-bottom: 4px; }

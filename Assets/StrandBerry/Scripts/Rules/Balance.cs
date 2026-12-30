@@ -3,24 +3,41 @@ namespace StrandBerry
     /// <summary>Every tuning number of the game.</summary>
     public static class Balance
     {
-        public const int Fruits = 8, MinPlayers = 4;
-        public const int SeatWood = 6, PlankWood = 3, TinFood = 2, BottleWater = 2;
-        /// <summary>Food and water in the camp at the start, for each player.</summary>
-        public const int StartFood = 2, StartWater = 2;
+        public const int Fruits = 8, MinPlayers = 2, PracticePlayers = 4;
+        /// <summary>With this many fruits left or fewer, a secret pact takes the place of the vote.</summary>
+        public const int PactPlayers = 3;
+        public const int SeatWood = 7, PlankWood = 3, TinFood = 2, BottleWater = 2;
+        /// <summary>Food in the camp at the start, and the same for water, by the number of players from 2 to 8. Simulated games gave every size about the same chance to get home.</summary>
+        static readonly int[] start = { 4, 7, 9, 11, 13, 14, 16 };
+        public static int Start(int players) { return start[players - MinPlayers]; }
+        /// <summary>The raft cannot be stolen before this day.</summary>
+        public const int StealFromDay = 3;
         public const int StormMin = 5, StormMax = 7;
         public const int StartItems = 2;
         /// <summary>Seconds for one turn. The first day has no timer.</summary>
         public const int TurnSeconds = 15, TimerFromDay = 2;
-        /// <summary>One entry is picked at random: food from a fishing trip, and water per trip today.</summary>
-        public static readonly int[] Fish = { 1, 2, 2, 2, 3, 4 }, Rain = { 1, 1, 2, 2, 3, 3 };
+        /// <summary>One entry is picked at random: food from a fishing trip, and the rain of the day from 0 (dry) to 3 (heavy).</summary>
+        public static readonly int[] Fish = { 1, 2, 2, 2, 3, 4 }, Rain = { 0, 1, 1, 2, 2, 3 };
         /// <summary>The first extra log has a chance of 1 in 6 for a snake, the next one 1 in 5, and so on.</summary>
         public const int SnakeOdds = 6;
+        /// <summary>Food for the small, middle and big fish in the fishing game. The big one is sometimes a little smaller. A touch at the edge of a fish brings FishNear, and a miss brings nothing.</summary>
+        public static readonly int[] FishSizes = { 1, 2, 4 };
+        public const int FishNear = 1, BigFishLeast = 3;
+        /// <summary>The bucket has 4 marks. The rain of the day sets their water: 0 0 1 2 when dry, 0 1 2 3, 1 2 3 4, and 2 3 4 5 in heavy rain.</summary>
+        public const int Marks = 4;
+        public static int Water(int mark, int rain) { return System.Math.Max(0, mark - 2 + rain); }
+        /// <summary>Height of the top mark as a part of the bucket. The marks below share the rest.</summary>
+        const float TopMark = .08f;
+        /// <summary>Upper edge of a mark, from 0 to 1.</summary>
+        public static float Mark(int k) { return k >= Marks ? 1 : (1 - TopMark) * k / (Marks - 1); }
+        /// <summary>Crates to choose from at the wreck. The ones that stay closed go back.</summary>
+        public const int Crates = 3;
 
-        /// <summary>How often each item is in the wreck.</summary>
+        /// <summary>How often each item is in the wreck. Guns, bullets and bats come only from here.</summary>
         public static readonly (Item item, int count)[] Deck =
         {
-            (Item.Tin, 4), (Item.Bottle, 4), (Item.Planks, 4), (Item.Crab, 4), (Item.Spy, 3), (Item.Hook, 3), (Item.Baro, 2), (Item.Jacket, 2),
-            (Item.Bat, 2), (Item.Gun, 2), (Item.Bullet, 2), (Item.Pan, 2), (Item.Keys, 1), (Item.Ticket, 1), (Item.Brush, 1), (Item.Pants, 1)
+            (Item.Tin, 3), (Item.Bottle, 3), (Item.Planks, 3), (Item.Crab, 3), (Item.Spy, 3), (Item.Hook, 3), (Item.Baro, 2), (Item.Jacket, 2),
+            (Item.Bat, 5), (Item.Gun, 7), (Item.Bullet, 9), (Item.Pan, 4), (Item.Keys, 2), (Item.Ticket, 2), (Item.Brush, 2), (Item.Pants, 2)
         };
     }
 }

@@ -14,12 +14,13 @@ namespace StrandBerry
 
         Match match;
         Sounds sounds;
+        Music music;
         PanelSettings panel;
         VisualElement root, column, page;
         List<int> picked;
         bool timer;
         Action rebuild, onBack;
-        // Seconds left in this turn. The clock only runs while the player can act.
+        // Seconds left on this page of the turn. The clock only runs while the player can act.
         float left; bool ticking; VisualElement sun;
         Vector4 lastFit;
 
@@ -39,6 +40,8 @@ namespace StrandBerry
             }
             sounds = gameObject.AddComponent<Sounds>();
             sounds.On = PlayerPrefs.GetInt("sound", 1) == 1;
+            music = gameObject.AddComponent<Music>();
+            music.On = PlayerPrefs.GetInt("music", 1) == 1;
             timer = PlayerPrefs.GetInt("timer", 1) == 1;
             Texts.Greek = PlayerPrefs.GetInt("greek", Application.systemLanguage == SystemLanguage.Greek ? 1 : 0) == 1;
             picked = PlayerPrefs.GetString("fruits", "0,1,2,3,4").Split(',').Where(x => x.Length > 0).Select(int.Parse).ToList();
@@ -58,6 +61,7 @@ namespace StrandBerry
         void SaveSettings()
         {
             PlayerPrefs.SetInt("sound", sounds.On ? 1 : 0);
+            PlayerPrefs.SetInt("music", music.On ? 1 : 0);
             PlayerPrefs.SetInt("timer", timer ? 1 : 0);
             PlayerPrefs.SetInt("greek", Texts.Greek ? 1 : 0);
             PlayerPrefs.SetString("fruits", string.Join(",", picked));
@@ -91,6 +95,8 @@ namespace StrandBerry
         void NewGame(bool bots)
         {
             SaveSettings();
+            sounds.Play("start");
+            step = Step.Pick;
             match = Match.New(picked, bots, new System.Random());
             NextTurn();
         }
@@ -106,6 +112,7 @@ namespace StrandBerry
                 {
                     Save(false);
                     sounds.Play("pass");
+                    step = Step.Pick;
                     int i = match.Current;
                     Pass(i, OpenTurn, true);
                     return;
@@ -114,16 +121,12 @@ namespace StrandBerry
             }
             match.EndLap();
             if (S.outcome != Outcome.None) { End(); return; }
-            sounds.Play(S.today.caught || match.LastDay ? "bad" : "good");
+            sounds.Play(match.LastDay ? "thunder" : S.today.caught ? "alarm" : "evening");
             Save(true);
             Report();
         }
 
-        void OpenTurn()
-        {
-            left = Balance.TurnSeconds;
-            Turn(null);
-        }
+        void OpenTurn() { Go(Step.Pick); }
 
         bool Timed { get { return timer && S.day >= Balance.TimerFromDay; } }
 
@@ -131,9 +134,12 @@ namespace StrandBerry
         {
             Fit();
 #if ENABLE_LEGACY_INPUT_MANAGER
-            if (Input.GetKeyDown(KeyCode.Escape) && onBack != null) onBack();
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                if (menu != null) CloseMenu(); else if (onBack != null) onBack(); else if (match != null) OpenMenu();
+            }
 #endif
-            if (!ticking || !Timed) return;
+            if (!ticking || !Timed || menu != null) return;
             int before = Mathf.CeilToInt(left);
             left -= Time.unscaledDeltaTime;
             if (sun != null) sun.style.width = Length.Percent(Mathf.Clamp01(left / Balance.TurnSeconds) * 100);
@@ -141,12 +147,14 @@ namespace StrandBerry
             if (left <= 0) TimeUp();
         }
 
-        /// <summary>A running job is given to the camp in full. Without a job the fruit goes fishing.</summary>
+        /// <summary>A running job is given to the camp in full. Without a job the fruit goes fishing. On the trade page the turn ends.</summary>
         void TimeUp()
         {
             ticking = false;
+            if (step == Step.Trade) { EndTurn(); return; }
             match.Cancel();
             if (S.haul.job == Job.None) match.Start(Job.Fish);
+            if (S.haul.job == Job.Fish && step != Step.Result) match.Catch(0);      // Waiting must not beat a good catch.
             sounds.Play("bad");
             Bank(false);
         }
@@ -154,7 +162,16 @@ namespace StrandBerry
         void Bank(bool hide)
         {
             ticking = false;
-            match.Finish(hide);
+            var h = S.haul;
+            if (!hide) sounds.Play(h.job == Job.Fish && h.n > 0 ? "giveFood" : h.job == Job.Water && h.n > 0 ? "giveWater" : h.job == Job.Wood && h.n > 0 ? "giveWood" : "good");
+            match.Bank(hide);
+            Go(Step.Trade);
+        }
+
+        void EndTurn()
+        {
+            ticking = false;
+            match.EndTurn();
             NextTurn();
         }
 

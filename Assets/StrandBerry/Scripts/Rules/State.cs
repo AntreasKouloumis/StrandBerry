@@ -8,9 +8,9 @@ namespace StrandBerry
     public enum Job { None, Fish, Water, Wood, Wreck, Steal }
     public enum Need { None, Water, Food, Raft }
     public enum Outcome { None, All, Stolen, Storm, Nobody }
-    public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole }
+    public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole, Starved }
     public enum Result { None, Juice, Salad, Saved, Left, Floated }
-    public enum Deed { HidFish, HidWater, Crab, Shot, Looked, StoleItem, TriedRaft, EmptyBox, JunkBox }
+    public enum Deed { HidFish, HidWater, Crab, Shot, Looked, StoleItem, TriedRaft, EmptyBox, JunkBox, Betrayed, Pushed }
 
     // Plain public fields, so Unity can save the whole game as JSON. Nothing in here is ever null.
 
@@ -21,6 +21,10 @@ namespace StrandBerry
         public bool bot, alive = true, gone;
         public float greed;
         public int food, water, skip;
+        /// <summary>The day of the last hungry night.</summary>
+        public int hungry = -1;
+        // For the credits: what the camp got from this player, and how often the player did a thing.
+        public int gaveFood, gaveWater, gaveWood, wrecks, trades, bites;
         public List<Item> items = new List<Item>();
         public Fate fate;
 
@@ -54,7 +58,7 @@ namespace StrandBerry
     [Serializable] public class Shot { public int by, to; public bool pan; }
     [Serializable] public class Secret { public int who, target = -1, day; public Deed deed; public Item item; }
     [Serializable] public class Trip { public int who, got; }
-    [Serializable] public class Haul { public Job job; public int n, risk; public bool bitten; public Item item; }
+    [Serializable] public class Haul { public Job job; public int n, risk; public bool bitten; public Item item; public List<Item> crates = new List<Item>(); }
     [Serializable] public class Ballot { public Need need; public List<int> safe = new List<int>(); }
     [Serializable] public class Verdict { public int who; public Result result; public Need need; public List<Item> bag = new List<Item>(); }
 

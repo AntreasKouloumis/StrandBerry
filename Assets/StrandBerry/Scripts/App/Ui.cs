@@ -18,6 +18,40 @@ namespace StrandBerry
             return art[name] = t;
         }
 
+        /// <summary>While this is on, every new picture is a still photo in black dots on newspaper.</summary>
+        public static bool Newsprint;
+        static readonly Dictionary<string, Texture2D> prints = new Dictionary<string, Texture2D>();
+
+        /// <summary>A small grey copy of a picture with the dots of a printing press.</summary>
+        static Texture2D Print(string name)
+        {
+            if (prints.TryGetValue(name, out var t) && t) return t;
+            var from = Art(name);
+            if (!from) return null;
+            int h = Mathf.Min(320, from.height), w = Mathf.Max(1, from.width * h / from.height);
+            var small = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
+            var before = RenderTexture.active;
+            Graphics.Blit(from, small);
+            RenderTexture.active = small;
+            t = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            t.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            RenderTexture.active = before;
+            RenderTexture.ReleaseTemporary(small);
+            var pixels = t.GetPixels32();
+            for (int k = 0; k < pixels.Length; k++)
+            {
+                var c = pixels[k];
+                if (c.a == 0) continue;
+                float x = k % w, y = k / w, light = (c.r * .35f + c.g * .5f + c.b * .15f) / 255;
+                float dot = .5f + .25f * (Mathf.Cos((x + y) * .9f) + Mathf.Cos((x - y) * .9f));      // 1 in the middle of a dot, 0 between the dots.
+                float ink = Mathf.Lerp(1 - light, Mathf.Clamp01((dot - light) * 3 + .5f), .45f);
+                pixels[k] = new Color32((byte)Mathf.Lerp(236, 38, ink), (byte)Mathf.Lerp(227, 33, ink), (byte)Mathf.Lerp(204, 27, ink), c.a);
+            }
+            t.SetPixels32(pixels);
+            t.Apply(false, true);
+            return prints[name] = t;
+        }
+
         public static T Class<T>(this T e, string classes) where T : VisualElement
         {
             foreach (var c in classes.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)) e.AddToClassList(c);
@@ -38,17 +72,24 @@ namespace StrandBerry
             return e;
         }
 
-        public static VisualElement Picture(this VisualElement parent, string name, string classes)
+        /// <summary>Every 3D picture keeps moving a little. lift is how far it rises, in percent of its height. The backdrop, shadows and number discs stand still, and the raft moves as one piece in Island.</summary>
+        public static VisualElement Picture(this VisualElement parent, string name, string classes, float lift = 6)
         {
+            bool fruit = name.StartsWith("fruit_"), still = name.StartsWith("island_") || name.StartsWith("raft_") || name == "spot" || name == "shade" || name == "jungle" || name == "rays" || name == "plank" || name == "crown" || name.StartsWith("box_") || name == "snake_bite" || name.StartsWith("bucket_") || name == "hook";
+            float phase = parent.childCount * .9f;
             var e = parent.Box("picture " + classes);
-            e.style.backgroundImage = new StyleBackground(Art(name));
+            // The moving part is a child, so the place, the tile colour and the pop of the outer box stay as they are.
+            var art = still ? e : e.Box(fruit ? "picture stretched fill" : "picture fill");
+            art.style.backgroundImage = new StyleBackground(Newsprint ? Print(name) : Art(name));
+            // Fruits rock on their feet, things turn around their middle.
+            if (!still) art.Sway(phase, 5, Length.Percent(lift), new TransformOrigin(Length.Percent(50), Length.Percent(fruit ? 96 : 50)));
             return e;
         }
 
         /// <summary>A picture at a fixed place, in the units of its parent.</summary>
-        public static VisualElement PictureAt(this VisualElement parent, string name, float x, float y, float w, float h)
+        public static VisualElement PictureAt(this VisualElement parent, string name, float x, float y, float w, float h, float lift = 6)
         {
-            var e = parent.Picture(name, "at");
+            var e = parent.Picture(name, "at", lift);
             e.style.left = x; e.style.top = y; e.style.width = w; e.style.height = h;
             return e;
         }
@@ -59,6 +100,7 @@ namespace StrandBerry
             var b = new Button();
             b.ClearClassList();
             b.Class("btn " + classes);
+            b.Box("top");       // The button itself is the darker lower edge. This is its face.
             b.clicked += pressed;
             if (words != null) b.Text(words, "label");
             parent.Add(b);
@@ -74,10 +116,20 @@ namespace StrandBerry
             return e;
         }
 
-        /// <summary>Moves up and down slowly.</summary>
-        public static T Bob<T>(this T e, float phase, float height = 3) where T : VisualElement
+        /// <summary>Turns from side to side by angle degrees and moves up and down by height, slowly and without end.</summary>
+        public static T Sway<T>(this T e, float phase, float angle, Length height, TransformOrigin origin) where T : VisualElement
         {
-            e.schedule.Execute(() => e.style.translate = new Translate(0, -height * (.5f + .5f * Mathf.Sin(Time.unscaledTime * 2.1f + phase)))).Every(16);
+            if (Newsprint) return e;      // A photo does not move.
+            e.usageHints = UsageHints.DynamicTransform;
+            e.style.transformOrigin = origin;
+            void Move()
+            {
+                float t = Time.unscaledTime;
+                e.style.rotate = new Rotate(angle * Mathf.Sin(t * 1.5f + phase));
+                e.style.translate = new Translate(0, new Length(-height.value * (.5f + .5f * Mathf.Sin(t * 2.1f + phase)), height.unit));
+            }
+            Move();
+            e.schedule.Execute(Move).Every(16);
             return e;
         }
     }
@@ -91,7 +143,7 @@ namespace StrandBerry
         public HoldButton(Action open)
         {
             this.Class("btn hold");
-            var bar = this.Box("holdBar");
+            var bar = this.Box("top").Box("holdBar");
             var words = this.Text(Texts.Get("hold"), "big holdText");
             RegisterCallback<PointerDownEvent>(e => { since = Time.unscaledTime; this.CapturePointer(e.pointerId); });
             void Release() { if (since >= 0) words.text = Texts.Get("holding"); since = -1; }

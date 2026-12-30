@@ -16,9 +16,9 @@ namespace StrandBerry
     public static class ProjectSetup
     {
         const string ScenePath = "Assets/StrandBerry/Scenes/Game.unity", Apk = "Builds/StrandBerry.apk", Id = "com.strandberry.game",
-            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.6";
+            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.13";
         const string PanelPath = "Assets/StrandBerry/Resources/StrandBerry/Panel.asset", ThemePath = "Assets/StrandBerry/Resources/StrandBerry/Theme.tss";
-        const int VersionCode = 7;
+        const int VersionCode = 14;
 
         static ProjectSetup()
         {
@@ -95,6 +95,14 @@ namespace StrandBerry
             }
         }
 
+        /// <summary>Leaves unused code out of the APK and prefers small native code.</summary>
+        static void KeepSmall()
+        {
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.High);
+            PlayerSettings.SetIl2CppCodeGeneration(NamedBuildTarget.Android, Il2CppCodeGeneration.OptimizeSize);
+            PlayerSettings.Android.minifyRelease = true;
+        }
+
         [MenuItem("StrandBerry/Build and Run on Phone")]
         static void BuildAndRun() { Build(BuildOptions.AutoRunPlayer); }
 
@@ -113,6 +121,7 @@ namespace StrandBerry
                 return false;
             }
             Apply();
+            KeepSmall();
             Directory.CreateDirectory("Builds");
             EditorUserBuildSettings.buildAppBundle = false;
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

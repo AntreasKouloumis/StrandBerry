@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 64410ca2b8367e941b4af6749010448e
+guid: df6e65df10948f54d8e43fb209b6ea10
 TrueTypeFontImporter:
   externalObjects: {}
   serializedVersion: 4
@@ -9,7 +9,7 @@ TrueTypeFontImporter:
   characterPadding: 1
   includeFontData: 1
   fontNames:
-  - Figtree
+  - Noto Serif
   fallbackFontReferences: []
   customCharacters: 
   fontRenderingMode: 0
