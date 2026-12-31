@@ -9,11 +9,10 @@ namespace StrandBerry
     {
         static Match New(int players = 5, int seed = 1) { return Match.New(Enumerable.Range(0, players).ToList(), false, new Random(seed)); }
 
-        /// <summary>The vote or the pact, with random choices.</summary>
+        /// <summary>Share, betray, wait or push, with random choices.</summary>
         static void Decide(Match m, Random r)
         {
             var c = m.S.vote.need == Need.Raft ? m.Living : m.Candidates;
-            if (!m.Pact) { m.Condemn(c[r.Next(c.Count)]); return; }
             m.Settle(c, c.Select(i => { int x = c[r.Next(c.Count)]; return x == i && m.S.vote.need != Need.Raft ? Match.Share : x; }).ToList());
         }
 
@@ -26,6 +25,88 @@ namespace StrandBerry
         }
 
         static void Empty(Match m) { foreach (var p in m.S.players) { p.items.Clear(); p.food = p.water = 0; } }
+
+        /// <summary>One fruit betrays another, everybody else shares.</summary>
+        static PactResult Betray(Match m, int by, int whom) { var c = m.Candidates; return m.Settle(c, c.Select(i => i == by ? whom : Match.Share).ToList()); }
+        static PactResult AllShare(Match m) { var c = m.S.vote.need == Need.Raft ? m.Living : m.Candidates; return m.Settle(c, c.Select(i => Match.Share).ToList()); }
+
+        [Test]
+        public void EveryTurnBringsOneThingToAnEmptyBag()
+        {
+            for (int seed = 0; seed < 300; seed++)
+            {
+                var m = New(2 + seed % 7, seed);
+                Assert.IsTrue(m.S.players.All(p => p.Bag().Count == 0), "nobody starts with anything");
+                int a = m.Current; var k = m.Wash();
+                Assert.IsFalse(Match.Weapon(k));
+                int size = m.P(a).Bag().Count;
+                Assert.AreEqual(k == Item.Tin || k == Item.Bottle ? 2 : 1, size);
+                Assert.AreEqual(k, m.Wash()); Assert.AreEqual(size, m.P(a).Bag().Count, "only once in a turn");
+                m.Start(Job.Fish); m.Bank(false); m.EndTurn();
+                Assert.AreEqual(Item.None, m.S.washed, "the next fruit gets its own");
+            }
+        }
+
+        [Test]
+        public void FiveLogsAreTheMost()
+        {
+            int full = 0;
+            for (int seed = 0; seed < 300; seed++)
+            {
+                var m = New(4, seed); m.Start(Job.Wood);
+                while (m.CanCarryMore) m.Deeper();
+                Assert.LessOrEqual(m.S.haul.n, 5);
+                if (!m.S.haul.bitten) { Assert.AreEqual(5, m.S.haul.n); full++; }
+            }
+            Assert.Greater(full, 0);
+        }
+
+        static void Bite(Match m) { m.Start(Job.Wood); m.S.haul.n = 1; m.S.haul.bitten = true; m.Finish(false); }
+
+        [Test]
+        public void ASnakeBiteKillsAHungryFruitAtOnce()
+        {
+            var m = Evening(4, 9, 9); int a = m.Current;
+            m.P(a).hungry = m.S.day - 1; m.P(a).food = 2;
+            Bite(m);
+            Assert.IsFalse(m.P(a).alive);
+            Assert.AreEqual(Fate.Snake, m.P(a).fate);
+            Assert.AreEqual(11, m.S.food, "the camp gets the bag");
+            Assert.AreNotEqual(a, m.Current, "the next turn begins");
+        }
+
+        [TestCase(0, false)]
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        public void AHungryNightKillsABittenFruit(int daysLater, bool lives)
+        {
+            var m = Evening(4, 99, 99); int a = m.Current;
+            Bite(m);
+            Assert.IsTrue(m.P(a).alive && m.Sick(a));
+            for (int d = 0; d < daysLater; d++) Assert.IsFalse(m.Night());
+            m.S.water = 1;
+            Assert.IsTrue(m.Night());
+            var r = AllShare(m);
+            Assert.AreEqual(lives, m.P(a).alive);
+            Assert.AreEqual(!lives, r.starved.Contains(a));
+            if (!lives) Assert.AreEqual(Fate.Snake, m.P(a).fate);
+        }
+
+        [TestCase(1, PactEnd.Betrayed)]
+        [TestCase(2, PactEnd.Betrayed)]
+        [TestCase(3, PactEnd.Fight)]
+        [TestCase(5, PactEnd.Fight)]
+        [TestCase(0, PactEnd.Shared)]
+        public void MoreThanHalfOfABigCampIsAFight(int traitors, PactEnd end)
+        {
+            var m = Evening(5, 9, 4);
+            Assert.IsTrue(m.Night());
+            var r = m.Settle(m.Candidates, Enumerable.Range(0, 5).Select(i => i < traitors ? (i + 1) % 5 : Match.Share).ToList());
+            Assert.AreEqual(end, r.end);
+            Assert.AreEqual(end == PactEnd.Betrayed ? 4 : 5, m.Living.Count);
+            Assert.AreEqual(end == PactEnd.Fight ? 0 : 9, m.S.food);
+            Assert.AreEqual(end == PactEnd.Betrayed ? 0 : 5, r.hungry.Count);
+        }
 
         [Test]
         public void WeaponsComeOnlyFromTheWreck()
@@ -99,10 +180,8 @@ namespace StrandBerry
         public void TheSmallGamesSetTheHaul()
         {
             var m = New(); m.S.rain = 2;
-            m.Start(Job.Fish); m.Catch(-1); Assert.AreEqual(0, m.S.haul.n); m.Catch(2, true); Assert.AreEqual(1, m.S.haul.n); m.Catch(1); Assert.AreEqual(2, m.S.haul.n);
-            var big = new HashSet<int>();
-            for (int k = 0; k < 60; k++) { m.Catch(2); big.Add(m.S.haul.n); }
-            CollectionAssert.AreEquivalent(new[] { 3, 4 }, big);
+            m.Start(Job.Fish); m.Catch(-1); Assert.AreEqual(1, m.S.haul.n, "a miss still brings a tiny fish"); m.Catch(2, true); Assert.AreEqual(1, m.S.haul.n);
+            for (int k = 0; k < 3; k++) { m.Catch(k); Assert.AreEqual(2 + k, m.S.haul.n, "small 2, middle 3, big 4"); }
             m.Start(Job.Water);
             int[][] marks = { new[] { 0, 0, 1, 2 }, new[] { 0, 1, 2, 3 }, new[] { 1, 2, 3, 4 }, new[] { 2, 3, 4, 5 } };
             for (int rain = 0; rain < 4; rain++)
@@ -196,11 +275,11 @@ namespace StrandBerry
             m.S.storm = 7; m.S.food = 0; m.S.water = 20; m.P(2).food = 1;
             Assert.IsTrue(m.Night());
             Assert.AreEqual(Need.Food, m.S.vote.need);
-            Assert.AreEqual(Result.Saved, m.Condemn(2).result);
+            Assert.AreEqual(Result.Saved, Betray(m, 0, 2).verdict.result);
             Assert.IsFalse(m.Candidates.Contains(2));
-            Assert.IsTrue(m.Night(), "the vote goes on");
+            Assert.IsTrue(m.Night(), "the others choose again");
             Assert.IsFalse(m.Candidates.Contains(2), "and the saved fruit stays safe");
-            Assert.AreEqual(Result.Salad, m.Condemn(0).result);
+            Assert.AreEqual(Result.Salad, Betray(m, 1, 0).verdict.result);
             Assert.IsFalse(m.Night());
             Assert.AreEqual(2, m.S.day);
         }
@@ -220,8 +299,8 @@ namespace StrandBerry
             var m = New(); Empty(m);
             m.S.day = m.S.storm; m.S.wood = 21; m.S.food = m.S.water = 10; m.P(4).items.Add(Item.Jacket);
             Assert.IsTrue(m.Night());
-            Assert.AreEqual(Result.Left, m.Condemn(0).result);
-            Assert.IsFalse(m.Night());
+            var r = AllShare(m);
+            Assert.AreEqual(1, r.left.Count);
             Assert.AreEqual(Outcome.Storm, m.S.outcome);
             Assert.AreEqual(4, m.S.players.Count(p => p.gone));
         }
@@ -327,11 +406,52 @@ namespace StrandBerry
             m.S.day = 3; m.S.wood = Balance.SeatWood;
             Assert.IsTrue(m.RaftTempts);
             Assert.IsFalse(m.CanSteal, "no rations for the trip");
-            int a = m.Current; m.P(a).food = m.P(a).water = 1;
+            int a = m.Current; m.P(a).food = 2; m.P(a).water = 1;
+            Assert.IsFalse(m.CanSteal, "1 water is not enough");
+            Assert.IsFalse(m.Suspicious(1 - a));
+            m.P(a).water = 2;
             Assert.IsTrue(m.CanSteal);
+            Assert.IsTrue(m.Suspicious(1 - a), "the other one is warned");
+            Assert.IsFalse(m.Suspicious(a), "nobody is warned about their own bag");
             m.Start(Job.Steal); m.Finish(false); m.Start(Job.Fish); m.Finish(false); m.EndLap();
             Assert.AreEqual(Outcome.Stolen, m.S.outcome);
             Assert.IsTrue(m.P(a).gone && !m.P(1 - a).gone);
+        }
+
+        [TestCase(2, true)]
+        [TestCase(3, true)]
+        [TestCase(3, false)]
+        public void OneGuardStopsTheThief(int players, bool thiefFirst)
+        {
+            var m = New(players); Empty(m);
+            m.S.storm = 7; m.S.day = 3; m.S.wood = Balance.SeatWood; m.S.food = m.S.water = 9;
+            int thief = m.S.order[thiefFirst ? 0 : 1], guard = m.S.order[thiefFirst ? 1 : 0];
+            m.P(thief).food = 3; m.P(thief).water = 2;
+            while (!m.LapDone)
+            {
+                Assert.IsTrue(m.CanGuard);
+                m.Start(m.Current == thief ? Job.Steal : m.Current == guard ? Job.Guard : Job.Wreck);
+                if (m.Current != thief && m.Current != guard) m.S.haul.item = m.S.haul.crates[0] = Item.Keys;
+                m.Finish(false);
+            }
+            m.EndLap();
+            Assert.AreEqual(Outcome.None, m.S.outcome);
+            Assert.IsTrue(m.S.today.caught && m.P(thief).alive && !m.P(thief).gone);
+            Assert.AreEqual(0, m.P(thief).food + m.P(thief).water);
+            Assert.AreEqual(12, m.S.food); Assert.AreEqual(11, m.S.water);
+            Assert.AreEqual(Balance.SeatWood, m.S.wood, "the raft stays whole");
+        }
+
+        [Test]
+        public void AGuardIsForSmallCamps()
+        {
+            var m = New(4); m.S.day = 3; m.S.wood = 2 * Balance.SeatWood;
+            Assert.IsTrue(m.RaftTempts && !m.CanGuard);
+            m = New(3); m.S.wood = Balance.SeatWood;
+            Assert.IsFalse(m.CanGuard, "not before day 3");
+            m.S.day = 3; Assert.IsTrue(m.CanGuard);
+            m.Start(Job.Guard); m.Cancel();
+            Assert.AreEqual(Job.None, m.S.haul.job);
         }
 
         [Test]

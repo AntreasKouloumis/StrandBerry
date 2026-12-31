@@ -5,11 +5,11 @@ namespace StrandBerry
 {
     /// <summary>Food and Water stand for one hidden ration. None is an empty box in a trade.</summary>
     public enum Item { None, Tin, Bottle, Planks, Crab, Spy, Hook, Baro, Jacket, Bat, Gun, Bullet, Pan, Keys, Ticket, Brush, Pants, Food, Water }
-    public enum Job { None, Fish, Water, Wood, Wreck, Steal }
+    public enum Job { None, Fish, Water, Wood, Wreck, Steal, Guard }
     public enum Need { None, Water, Food, Raft }
     public enum Outcome { None, All, Stolen, Storm, Nobody }
-    public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole, Starved }
-    public enum Result { None, Juice, Salad, Saved, Left, Floated }
+    public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole, Starved, Snake }
+    public enum Result { None, Juice, Salad, Saved }
     public enum Deed { HidFish, HidWater, Crab, Shot, Looked, StoleItem, TriedRaft, EmptyBox, JunkBox, Betrayed, Pushed }
 
     // Plain public fields, so Unity can save the whole game as JSON. Nothing in here is ever null.
@@ -23,6 +23,8 @@ namespace StrandBerry
         public int food, water, skip;
         /// <summary>The day of the last hungry night.</summary>
         public int hungry = -1;
+        /// <summary>The day of the last snake bite.</summary>
+        public int bitten = -1;
         // For the credits: what the camp got from this player, and how often the player did a thing.
         public int gaveFood, gaveWater, gaveWood, wrecks, trades, bites;
         public List<Item> items = new List<Item>();
@@ -66,16 +68,16 @@ namespace StrandBerry
     public class Day
     {
         public Trip fish = new Trip(), water = new Trip(), wood = new Trip();
-        public int wreck, needed;
+        public int wreck, needed, seizedFood, seizedWater;
         public bool caught;
-        public List<int> steal = new List<int>(), bitten = new List<int>(), crab = new List<int>();
+        public List<int> steal = new List<int>(), guard = new List<int>(), bitten = new List<int>(), crab = new List<int>();
         public List<Shot> shots = new List<Shot>();
     }
 
     [Serializable]
     public class State
     {
-        public int day, storm, rain, food, water, wood, at, first;
+        public int day, storm, rain, food, water, wood, at;
         public List<Item> deck = new List<Item>();
         public List<Player> players = new List<Player>();
         public List<int> order = new List<int>();
@@ -88,6 +90,8 @@ namespace StrandBerry
         public Outcome outcome;
         /// <summary>The current player already traded, and shots that were already announced.</summary>
         public bool traded;
+        /// <summary>What the sea brought the current player this turn.</summary>
+        public Item washed;
         public int heard;
     }
 }

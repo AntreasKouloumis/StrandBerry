@@ -13,83 +13,89 @@ def block(at, size, m, rot=(0, 0, 0), bevel=.035):
 
 
 def paints():
-    return (mat('#8a7358', .75, 0, .5, 5, (.6, 5, 5), '#6b553d'), mat('#a08a6a', .75, 0, .5, 5, (.6, 5, 5), '#7f6a4c'), mat('#5a4a3a', .7, 0, .3, 5),
-            mat('#59626b', .45, .1, .3, 9, None, '#8a5a3c'), mat('#4c9a55', .6, .05), mat('#f1e4cf', .6, .05), mat('#1d1712', .9, 0))
+    """Bright toy colours without grain, as shiny as the fruits."""
+    return (mat('#ffa52b', .3, .35), mat('#ffc04a', .3, .35), mat('#e0661a', .3, .35), mat('#12bfd0', .22, .6), mat('#2fd35c', .3, .4), mat('#ff7fb0', .25, .5), mat('#4a1c10', .9, 0))
 
 
 def weed(points, m):
     """A strand of seaweed that hangs over an edge."""
-    tube(spline(points, 8), lambda t: .075 * (1 - t * .65), m)
+    tube(spline(points, 8), lambda t: .115 * (1 - t * .5), m)
 
 
 def crate():
-    grey, pale, dark, iron, green, shell, black = paints()
-    block((0, 0, 0), (.86, .74, .7), black)
-    # Old boards, each a little crooked, and one is broken off.
-    for k in range(4):
-        z, m, t = -.6 + k * .4, (grey, pale)[k % 2], (.02, -.03, .035, -.02)[k]
-        if k == 2:
-            block((-.52, -.78, z), (.36, .05, .175), m, (0, .1, 0)); block((.62, -.78, z - .02), (.26, .05, .175), m, (0, -.13, 0))
-        else: block((0, -.78, z), (.9, .05, .175), m, (0, t, 0))
-        block((-.9, 0, z), (.05, .76, .175), (pale, grey)[k % 2], (t, 0, 0))
-    for x in (-.88, .88): block((x, -.84, 0), (.13, .05, .84), dark)
-    block((-.96, .66, 0), (.05, .13, .84), dark); block((-.96, -.7, 0), (.05, .1, .84), dark)
-    for k in range(4): block((0, -.62 + k * .43, .83 + .015 * (k % 2)), (.99, .195, .06), (pale, grey)[k % 2], (0, 0, (.02, -.03, .02, 0)[k]))
+    wood, pale, dark, metal, green, shell, black = paints()
+    gold = mat('#ffd84a', .2, .6)
+    block((0, 0, 0), (.84, .72, .7), black)
+    # Fat boards, each a little crooked, and one is broken off.
+    for k in range(3):
+        z, m, t = -.54 + k * .54, (wood, pale)[k % 2], (.03, -.04, .045)[k]
+        if k == 1:
+            block((-.5, -.78, z), (.4, .1, .235), m, (0, .12, 0), .08); block((.64, -.78, z - .02), (.27, .1, .235), m, (0, -.14, 0), .08)
+        else: block((0, -.78, z), (.9, .1, .24), m, (0, t, 0), .08)
+        block((-.88, 0, z), (.1, .74, .24), (pale, wood)[k % 2], (t, 0, 0), .08)
+    for x in (-.88, .88): block((x, -.86, 0), (.17, .1, .86), dark, bevel=.08)
+    block((-.95, .68, 0), (.1, .15, .86), dark, bevel=.08)
+    for k in range(3): block((0, -.6 + k * .6, .87), (1.06, .285, .1), (pale, wood)[k % 2], (0, 0, (.03, -.03, .02)[k]), .08)
     for x in (-.88, .88):
-        for z in (-.72, .72): block((x, -.9, z), (.2, .035, .15), iron); ball((x, -.94, z), (.05, .03, .05), dark, seg=16)
-    tube([(-.8, -.9, -.62), (.8, -.9, .62)], .05, iron)
-    weed([(-.2, .1, .93), (-.3, -.5, .97), (-.36, -.9, .86), (-.3, -.95, .4), (-.42, -.93, .02)], green)
-    weed([(0, .1, .93), (-.05, -.55, .97), (-.1, -.9, .84), (-.02, -.95, .5)], green)
-    for x, z, r in ((.62, .3, .1), (.74, .16, .07), (.5, .2, .06)): ball((x, -.86, z), (r, r * .8, r), shell, seg=20)
+        for z in (-.7, .7): block((x, -.95, z), (.25, .06, .22), metal, bevel=.06); ball((x, -1.02, z), (.085, .05, .085), gold, seg=24)
+    weed([(-.2, .1, 1.0), (-.3, -.5, 1.06), (-.36, -.98, .92), (-.3, -1.04, .4), (-.42, -1.0, .02)], green)
+    weed([(.06, .1, 1.0), (.02, -.55, 1.06), (0, -.98, .9), (.08, -1.04, .5)], green)
+    for x, z, q in ((.6, .3, .13), (.76, .12, .09), (.48, .14, .08)): ball((x, -.92, z), (q, q * .8, q), shell, seg=24)
 
 
 def barrel():
-    grey, pale, dark, iron, green, shell, black = paints()
-    def r(z): return .66 + .2 * math.cos(z * 1.35)
-    n = 16
+    wood, pale, dark, metal, green, shell, black = paints()
+    hoop = mat('#2f8cff', .2, .6)
+    def r(z): return .64 + .3 * math.cos(z * 1.35)
+    n = 11
+    paint = [mat(c, .3, .35) for c in ('#d9702c', '#ee8438', '#c95f22')]
     for k in range(n):
         a = k / n * math.tau; v = []; f = []
-        for i in range(13):
-            z = -.98 + i / 12 * 1.96
-            for q, e in ((-.47, 0), (.47, 0), (.47, -.09), (-.47, -.09)):
+        for i in range(17):
+            z = -.98 + i / 16 * 1.96
+            for q, e in ((-.45, -.02), (-.3, .035), (0, .055), (.3, .035), (.45, -.02), (.45, -.1), (-.45, -.1)):
                 b = a + q * math.tau / n; v.append(((r(z) + e) * math.sin(b), -(r(z) + e) * math.cos(b), z))
-        for i in range(12):
-            for j in range(4): f.append((i * 4 + j, i * 4 + (j + 1) % 4, i * 4 + 4 + (j + 1) % 4, i * 4 + 4 + j))
-        f += [(0, 1, 2, 3), (48, 49, 50, 51)]
-        if k not in (1,): mesh(v, f, mat(('#8a6a48', '#9d7c55', '#765a3c')[k % 3], .75, 0, .4, 5, (5, 5, .6), '#5f4830'), False)
-    ball((0, 0, 0), (.6, .6, .85), black)
-    lathe([(0, .84), (.4, .84), (.7, .84)], pale, 48, 2)
-    for z in (-.72, -.3, .3, .72): tube([((r(z) + .02) * math.cos(a), (r(z) + .02) * math.sin(a), z) for a in (j / 60 * math.tau for j in range(60))], .055, iron, True)
-    weed([(.1, 0, .92), (-.1, -.6, 1.02), (-.24, -.84, .8), (-.2, -.93, .3), (-.34, -.93, -.05)], green)
-    for x, z, q in ((.45, -.1, .1), (.55, -.26, .07), (.36, -.25, .06)): ball((x, -.76, z), (q, q, q), shell, seg=20)
+        for i in range(16):
+            for j in range(7): f.append((i * 7 + j, i * 7 + (j + 1) % 7, i * 7 + 7 + (j + 1) % 7, i * 7 + 7 + j))
+        f += [tuple(range(7)), tuple(range(112, 119))]
+        if k != 1:
+            o = mesh(v, f, paint[k % 3] if k < n - 1 else paint[1], False)
+            b = o.modifiers.new('b', 'BEVEL'); b.width = .025; b.segments = 3; b.limit_method = 'ANGLE'
+    ball((0, 0, 0), (.62, .62, .85), black)
+    lathe([(0, .84), (.4, .84), (.72, .84)], pale, 48, 2)
+    for z in (-.66, .66): tube([((r(z) + .06) * math.cos(a), (r(z) + .06) * math.sin(a), z) for a in (j / 60 * math.tau for j in range(60))], .095, hoop, True)
+    tube([((r(0) + .06) * math.cos(a), (r(0) + .06) * math.sin(a), 0) for a in (j / 60 * math.tau for j in range(60))], .095, hoop, True)
+    weed([(.0, 0, .92), (-.2, -.6, 1.04), (-.3, -.92, .8), (-.28, -1.08, .3), (-.4, -1.08, -.1)], green)
+    for x, z, q in ((.42, -.3, .13), (.58, -.46, .09), (.3, -.46, .08)): ball((x, -.92, z), (q, q, q), shell, seg=24)
 
 
 def chest():
-    grey, pale, dark, iron, green, shell, black = paints()
-    red, gold = mat('#7d3b2a', .6, .05, .4, 5, (.6, 5, 5), '#5b2a1e'), mat('#e2ab3a', .35, .3, .2, 8, None, '#9c6a24')
-    for k in range(3): block((0, 0, -.72 + k * .34), (1.02, .7, .165), red, (0, (.015, -.02, .01)[k], 0))
-    n = 9
+    wood, pale, dark, metal, green, shell, black = paints()
+    red, gold = mat('#f0284a', .28, .4), mat('#ffc62e', .2, .6)
+    for k in range(2): block((0, 0, -.62 + k * .46), (1.02, .7, .225), red, (0, (.02, -.02)[k], 0), .08)
+    n = 6
     for k in range(n):      # The round lid, made of boards.
         a = math.pi * (k + .5) / n
-        block((0, .72 * math.cos(a), .2 + .62 * math.sin(a)), (1.04, .14, .05), red, (a - math.pi / 2, 0, 0))
-    for x in (-1, 1): ball((x * .96, 0, .2), (.06, .68, .6), red)
-    for x in (-.78, 0, .78):
-        tube([(x, .77 * math.cos(math.pi * j / 20), .2 + .68 * math.sin(math.pi * j / 20)) for j in range(21)], .075, iron)
-        block((x, -.74, -.35), (.08, .035, .52), iron)
-    block((0, -.78, .16), (1.05, .04, .05), iron)
-    block((0, -.84, .02), (.19, .07, .23), gold); ball((0, -.92, .06), (.05, .03, .05), black, seg=20); block((0, -.92, -.04), (.02, .02, .07), black, bevel=.005)
-    weed([(.4, 0, .9), (.46, -.5, .74), (.42, -.84, .36), (.5, -.88, -.1), (.4, -.86, -.4)], green)
-    for x, z, q in ((-.5, -.5, .1), (-.38, -.62, .07), (-.6, -.65, .06)): ball((x, -.74, z), (q, q, q), shell, seg=20)
+        block((0, .68 * math.cos(a), .2 + .62 * math.sin(a)), (1.05, .19, .09), red, (a - math.pi / 2, 0, 0), .06)
+    for x in (-1, 1): ball((x * .94, 0, .2), (.08, .68, .62), red)
+    for x in (-.8, .8):
+        tube([(x, .8 * math.cos(math.pi * j / 20), .2 + .74 * math.sin(math.pi * j / 20)) for j in range(21)], .125, gold)
+        block((x, -.76, -.34), (.13, .08, .55), gold, bevel=.05)
+    block((0, -.78, .16), (1.08, .09, .085), gold, bevel=.05)
+    block((0, -.88, .02), (.26, .1, .29), gold, bevel=.08); ball((0, -.99, .07), (.075, .03, .075), black, seg=20); block((0, -.985, -.07), (.03, .02, .1), black, bevel=.01)
+    weed([(.4, 0, .98), (.46, -.5, .86), (.42, -.9, .42), (.5, -.96, -.1), (.4, -.94, -.45)], green)
+    for x, z, q in ((-.44, -.48, .13), (-.28, -.62, .09), (-.58, -.64, .08)): ball((x, -.8, z), (q, q, q), shell, seg=24)
 
 
 def plank():
     """One broken board. The game throws many of them when a crate breaks."""
-    grey, pale, dark, iron, green, shell, black = paints()
-    top = [(1.2, -.3), (.95, -.16), (1.35, -.04), (.9, .08), (1.25, .2), (1.0, .3)]
-    p = top + [(-1.0, .3), (-1.3, .16), (-.9, .05), (-1.25, -.1), (-1.05, -.3)]
-    n = len(p); v = [(x, -.08, z) for x, z in p] + [(x, .08, z) for x, z in p]
-    mesh(v, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], mat('#a98f6c', .75, 0, .5, 5, (.6, 5, 5), '#7f6a4c'), False)
-    for x in (-.6, .6): ball((x, -.1, 0), (.06, .04, .06), iron, seg=16)
+    wood, pale, dark, metal, green, shell, black = paints()
+    top = [(1.2, -.36), (.95, -.18), (1.35, -.04), (.9, .1), (1.25, .24), (1.0, .36)]
+    p = top + [(-1.0, .36), (-1.3, .18), (-.9, .05), (-1.25, -.12), (-1.05, -.36)]
+    n = len(p); v = [(x, -.12, z) for x, z in p] + [(x, .12, z) for x, z in p]
+    o = mesh(v, [tuple(range(n)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], wood, False)
+    b = o.modifiers.new('b', 'BEVEL'); b.width = .04; b.segments = 3
+    for x in (-.6, .6): ball((x, -.14, 0), (.09, .06, .09), metal, seg=20)
 
 
 def crown():
@@ -107,7 +113,7 @@ def crown():
 
 
 a = sys.argv[sys.argv.index('--') + 1:]
-for name, make, look, mid, span, size in (('crate_0', crate, (-.5, -1, .45), .05, 3.0, 384), ('crate_1', barrel, (-.3, -1, .4), .02, 2.75, 384), ('crate_2', chest, (-.42, -1, .42), -.02, 2.95, 384),
+for name, make, look, mid, span, size in (('crate_0', crate, (-.5, -1, .45), .05, 3.2, 384), ('crate_1', barrel, (-.3, -1, .4), .02, 2.8, 384), ('crate_2', chest, (-.42, -1, .42), -.0, 3.15, 384),
                                           ('plank', plank, (-.1, -1, .3), 0, 2.9, 256), ('crown', crown, (0, -1, .3), .15, 2.7, 256)):
     reset(); make(); studio()
     camera(Vector(look).normalized() * 12 + Vector((0, 0, mid)), (0, 0, mid), span)

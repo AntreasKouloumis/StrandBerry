@@ -1,4 +1,4 @@
-"""The eight characters in four moods, and the app icon.
+"""The eight characters in six moods, and the app icon.
 
 blender -b --factory-startup -P fruits.py -- OUT_FOLDER WIDTH SAMPLES [fruit,fruit] [mood,mood]
 blender -b --factory-startup -P fruits.py -- OUT_FOLDER icon SAMPLES
@@ -128,7 +128,7 @@ class Face:
     def line(self, pts, r=LIP, closed=False, n=10, out=.012):
         return tube([self.on(p.x, p.y, out) for p in (Vector(q) for q in spline(pts, n, closed))], r, self.ink, closed)
 
-    def eye(self, s, size=1, pupil=.145, look=(0, 0), lid=None):
+    def eye(self, s, size=1, pupil=.145, look=(0, 0), lid=None, tilt=.42):
         x, z = s * .355, .17
         c = self.on(x, z, -.02)
         turn = s * .22
@@ -144,7 +144,7 @@ class Face:
         if lid:
             # The upper part of a slightly larger ball, cut along the brow line.
             b = bmesh.new(); bmesh.ops.create_uvsphere(b, u_segments=64, v_segments=40, radius=1)
-            at, slope = .16, s * .42
+            at, slope = .16, s * tilt
             for q in b.verts: q.co = Vector((q.co.x * rx * 1.09, q.co.y * (ry + .035), q.co.z * rz * 1.09))
             bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=(0, 0, at * rz), plane_no=(-slope, 0, 1), clear_inner=True)
             d = bpy.data.meshes.new('lid'); b.to_mesh(d); b.free()
@@ -188,8 +188,22 @@ class Face:
         mesh(v, f, mat(colour, .4, .2))
 
 
+def tint(colour, part):
+    """Mixes one colour into everything that is there so far."""
+    t = rgb(colour)
+    def mix(c): return [c[k] * (1 - part) + t[k] * part for k in range(3)] + [1]
+    for m in bpy.data.materials:
+        for n in m.node_tree.nodes if m.node_tree else ():
+            if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = mix(n.inputs['Base Color'].default_value)
+            if n.type == 'VALTORGB':
+                for e in n.color_ramp.elements: e.color = mix(e.color)
+
+
 def character(i, mood):
-    f = Face(body(i))
+    o = body(i)
+    if mood == 'hungry': tint('#e9e2d0', .3)
+    if mood == 'sick': tint('#7fc043', .25)
+    f = Face(o)
     if mood == 'ok':
         for s in (-1, 1): f.eye(s, 1, .155, (.03, -.02))
         f.laugh()
@@ -203,6 +217,34 @@ def character(i, mood):
             f.eye(s, 1.1, .085, (0, 0))
             f.brow(s)
         f.line([(-.30, -.52), (-.2, -.43), (-.1, -.52), (0, -.43), (.1, -.52), (.2, -.43), (.30, -.52)])
+    elif mood == 'hungry':
+        # Begging eyes, the tongue hangs out and the mouth waters.
+        for s in (-1, 1):
+            f.eye(s, 1.08, .17, (0, .05))
+            f.brow(s, .72)
+        ring = [Vector((.25 * math.cos(k / 40 * math.tau), -.47 + .15 * math.sin(k / 40 * math.tau))) for k in range(40)]
+        f.fill(ring, '#7c1626', .006)
+        tube([f.on(p.x, p.y, .012) for p in ring], LIP, f.ink, True)
+        tongue = mat('#ff6b78', .3, .4)
+        ball(f.on(.03, -.62, .05), (.135, .07, .17), tongue)
+        drool = mat('#58cdfa', .08, 1)
+        ball(f.on(-.21, -.70, .05), (.05, .045, .10), drool); ball(f.on(-.21, -.93, .05), (.065, .055, .085), drool)
+    elif mood == 'sick':
+        # Heavy lids, a thermometer, and a plaster with the two marks of the snake.
+        lid = mat('#5f9a35')
+        for s in (-1, 1): f.eye(s, 1, .13, (0, -.1), lid, -.35)
+        f.line([(-.32, -.50), (-.2, -.43), (-.06, -.50), (.08, -.43), (.22, -.50), (.32, -.45)])
+        a = f.on(.1, -.46, .03); b = a + Vector((.42, -.42, .16))
+        tube([a, b], .05, f.white); ball(b, (.085, .085, .085), mat('#f0203a', .15, .8)); tube([a + (b - a) * .45 + Vector((0, -.045, .02)), b + Vector((0, -.03, .015))], .02, mat('#f0203a'))
+        for turn in (.6, -.75):
+            ring = []
+            for x, z in ((-.2, -.075), (.2, -.075), (.2, .075), (-.2, .075)):
+                for k in range(6):
+                    t = k / 6; nx, nz = {(-.2, -.075): (.2, -.075), (.2, -.075): (.2, .075), (.2, .075): (-.2, .075), (-.2, .075): (-.2, -.075)}[(x, z)]
+                    u, w = x + (nx - x) * t, z + (nz - z) * t
+                    ring.append(Vector((-.52 + u * math.cos(turn) - w * math.sin(turn), -.28 + u * math.sin(turn) + w * math.cos(turn))))
+            f.fill(ring, '#fff1dc', .035 if turn > 0 else .05)
+        for x in (-.56, -.48): ball(f.on(x, -.28, .055), (.022, .015, .022), mat('#f0203a'), seg=16)
     else:
         for s in (-1, 1):
             for k in (-1, 1): f.line([(s * .33 - .15, .15 - .15 * k), (s * .33 + .15, .15 + .15 * k)], .058)

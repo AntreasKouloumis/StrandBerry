@@ -82,7 +82,8 @@ namespace StrandBerry
 
             float start = fell.Count > 0 ? 1.7f : .7f, length = start + (raft ? 3.4f : 1.2f), nextShove = 0;
             bool splashed = false, sailing = false, broken = false, thunder = false;
-            Vector2 Landing(int k) { return RaftAt + new Vector2(k % 2 == 0 ? -96 - 44 * (k / 2) : 46, k % 2 == 0 ? 46 : 62); }
+            // The first two land on both sides of the raft, the others in two rows on the left.
+            Vector2 Landing(int k) { return RaftAt + (k == 1 ? new Vector2(46, 62) : k % 2 == 0 ? new Vector2(-96 - 40 * (k / 2), 46) : new Vector2(-76 - 40 * (k / 2 - 1), 10)); }
             Animate(view, length, t =>
             {
                 float now = t * length, seconds = Time.unscaledTime;

@@ -116,6 +116,14 @@ namespace StrandBerry
             return e;
         }
 
+        /// <summary>Grows and shrinks a little without end, so a warning is noticed.</summary>
+        public static T Pulse<T>(this T e) where T : VisualElement
+        {
+            e.usageHints = UsageHints.DynamicTransform;
+            e.schedule.Execute(() => e.style.scale = new Scale(Vector2.one * (1 + .025f * Mathf.Sin(Time.unscaledTime * 6)))).Every(16);
+            return e;
+        }
+
         /// <summary>Turns from side to side by angle degrees and moves up and down by height, slowly and without end.</summary>
         public static T Sway<T>(this T e, float phase, float angle, Length height, TransformOrigin origin) where T : VisualElement
         {

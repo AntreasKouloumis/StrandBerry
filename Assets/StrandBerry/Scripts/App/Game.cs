@@ -19,7 +19,7 @@ namespace StrandBerry
         VisualElement root, column, page;
         List<int> picked;
         bool timer;
-        Action rebuild, onBack;
+        Action rebuild, onBack, late;
         // Seconds left on this page of the turn. The clock only runs while the player can act.
         float left; bool ticking; VisualElement sun;
         Vector4 lastFit;
@@ -126,7 +126,7 @@ namespace StrandBerry
             Report();
         }
 
-        void OpenTurn() { Go(Step.Pick); }
+        void OpenTurn() { sounds.Play("plop"); Go(Step.Find); }
 
         bool Timed { get { return timer && S.day >= Balance.TimerFromDay; } }
 
@@ -147,14 +147,16 @@ namespace StrandBerry
             if (left <= 0) TimeUp();
         }
 
-        /// <summary>A running job is given to the camp in full. Without a job the fruit goes fishing. On the trade page the turn ends.</summary>
+        /// <summary>A running job is given to the camp in full. Without a job the fruit goes fishing. On the trade page the turn ends. late is what happens on a page outside of a turn.</summary>
         void TimeUp()
         {
             ticking = false;
+            if (late != null) { sounds.Play("bad"); late(); return; }
+            if (step == Step.Find) { Go(Step.Pick); return; }
             if (step == Step.Trade) { EndTurn(); return; }
             match.Cancel();
             if (S.haul.job == Job.None) match.Start(Job.Fish);
-            if (S.haul.job == Job.Fish && step != Step.Result) match.Catch(0);      // Waiting must not beat a good catch.
+            if (S.haul.job == Job.Fish && step != Step.Result) match.Catch(-1);      // Waiting must not beat a catch.
             sounds.Play("bad");
             Bank(false);
         }
@@ -165,7 +167,9 @@ namespace StrandBerry
             var h = S.haul;
             if (!hide) sounds.Play(h.job == Job.Fish && h.n > 0 ? "giveFood" : h.job == Job.Water && h.n > 0 ? "giveWater" : h.job == Job.Wood && h.n > 0 ? "giveWood" : "good");
             match.Bank(hide);
-            Go(Step.Trade);
+            // Thieves and guards stay at the raft until the night, so they do not trade. Both turns end alike, and nobody can tell them apart.
+            if (h.job == Job.Steal || h.job == Job.Guard) { EndTurn(); return; }
+            if (match.P(match.Current).alive) Go(Step.Trade); else Perished(match.Current);
         }
 
         void EndTurn()
@@ -175,11 +179,11 @@ namespace StrandBerry
             NextTurn();
         }
 
-        /// <summary>After the report and after every verdict: vote, end the game or start the next day.</summary>
+        /// <summary>After the report and after every verdict: share or betray, end the game or start the next day.</summary>
         void Dinner()
         {
             int day = S.day;
-            if (match.Night()) { Vote(); return; }
+            if (match.Night()) { PactStart(); return; }
             if (S.outcome != Outcome.None) { End(); return; }
             if (S.day != day) NextTurn();
         }

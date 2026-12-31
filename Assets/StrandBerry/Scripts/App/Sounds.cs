@@ -31,7 +31,6 @@ namespace StrandBerry
             Make("sly", new Tone(300, 0, .12f, Wave.Sine, 240));
             Make("bad", new Tone(240, 0, .3f, Wave.Saw, 70));
             Make("tick", new Tone(660, 0, .07f, Wave.Square));
-            Make("point", new Tone(990, 0, .3f, Wave.Square, 880));
             Make("eat", new Tone(200, 0, .1f, Wave.Square, 120), new Tone(200, .16f, .1f, Wave.Square, 120), new Tone(90, .34f, .3f, Wave.Sine, 60));
             Make("bang", new Tone(170, 0, .4f, Wave.Saw, 30), new Tone(900, 0, .06f, Wave.Square, 100), new Tone(90, .02f, .5f, Wave.Sine, 35));
             Make("clang", new Tone(1250, 0, .5f, Wave.Triangle, 1180), new Tone(1870, 0, .35f, Wave.Sine), new Tone(170, 0, .12f, Wave.Saw, 40));

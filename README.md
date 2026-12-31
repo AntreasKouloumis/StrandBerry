@@ -2,9 +2,9 @@
 
 # StrandBerry
 
-A pass-the-phone party game for 2 to 8 players. Shipwrecked fruits gather food, water and wood, build a raft, and vote on who becomes dinner. With 2 or 3 fruits left, a secret choice to share or betray takes the place of the vote. English and Greek.
+A pass-the-phone party game for 2 to 8 players. Shipwrecked fruits gather food, water and wood, and build a raft. When something runs out, everyone chooses in secret: share and go hungry, or betray somebody, who becomes dinner. English and Greek.
 
-Made for Unity 6000.3.9f1. Version 0.1.13.
+Made for Unity 6000.3.9f1. Version 0.1.15.
 
 ## Play it
 
@@ -19,7 +19,7 @@ Made for Unity 6000.3.9f1. Version 0.1.13.
 | Rules | `Scripts/Rules/Match.cs` |
 | Words, English and Greek | `Scripts/App/Texts.cs` |
 | Fishing, water, wood and wreck games | `Scripts/App/SmallGames.cs` |
-| The pact for 2 or 3 fruits | `Scripts/Rules/Pact.cs`, pages in `Scripts/App/PactPages.cs` |
+| Share or betray | `Scripts/Rules/Pact.cs`, pages in `Scripts/App/PactPages.cs` |
 | The menu and the settings | `Scripts/App/Menu.cs` |
 | Sounds and music | `Scripts/App/Sounds.cs` and `Scripts/App/Music.cs`. The loops in `Resources/StrandBerry/Music` are made by `ArtSource/music.py` in Blender |
 | Last picture, winner page and credits | `Scripts/App/Finale.cs` and `Scripts/App/Ending.cs`, awards in `Scripts/Rules/Awards.cs` |
@@ -30,3 +30,7 @@ Made for Unity 6000.3.9f1. Version 0.1.13.
 Rules tests: Window > General > Test Runner > EditMode > Run All.
 
 Bagel Fat One, Dela Gothic One, Commissioner and Noto Serif (the newspaper) are under the SIL Open Font License (`Assets/StrandBerry/Licenses`).
+
+## License
+
+MIT for my own work. The fonts keep their own licenses. Made by [Antreas Kouloumis](https://www.antreaskouloumis.com).

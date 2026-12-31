@@ -24,17 +24,23 @@ namespace StrandBerry
     }
 
     /// <summary>
-    /// With 2 or 3 fruits left nobody points. Each one chooses in secret: share, or betray somebody.
-    /// Shared: everyone goes hungry, and a second hungry night in a row kills. Betrayed: the fruit that was named most is dinner.
-    /// A tie is a fight, which costs the whole store. The only bat wins it.
+    /// When something runs out, each fruit chooses in secret: share, or betray somebody.
+    /// Shared: everyone goes hungry. That kills a fruit that was hungry the night before or has a snake bite. Betrayed: the fruit that was named most is dinner.
+    /// Too many betrayals are a fight, which costs the whole store. The only bat wins it.
     /// </summary>
     public sealed partial class Match
     {
         public const int Share = -1;
 
-        public bool Pact { get { return Living.Count <= Balance.PactPlayers; } }
-        /// <summary>This fruit does not live through another hungry night.</summary>
+        public bool Few { get { return Living.Count <= Balance.FewPlayers; } }
+        /// <summary>This fruit was hungry last night.</summary>
         public bool Starving(int i) { return P(i).hungry == S.day - 1; }
+        /// <summary>A snake bite lasts for the day of the bite and the day after.</summary>
+        public bool Sick(int i) { return P(i).bitten >= 0 && P(i).bitten >= S.day - 1; }
+        /// <summary>This fruit does not live through another hungry night.</summary>
+        public bool Weak(int i) { return Starving(i) || Sick(i); }
+        /// <summary>So many betrayals among n fruits are a fight: more than half. With 3 fruits, two may still agree on the third, so there only a tie is a fight.</summary>
+        public static int FightFrom(int n) { return n / 2 + 1; }
 
         /// <summary>choice holds Share or the betrayed fruit for each one in who. For the raft, any other number than Share is a push.</summary>
         public PactResult Settle(IList<int> who, IList<int> choice)
@@ -52,13 +58,12 @@ namespace StrandBerry
             if (votes.Count == 0) { Hunger(r); return r; }
 
             var top = votes.Where(v => v.Value == votes.Values.Max()).Select(v => v.Key).ToList();
-            r.target = top[0];
-            if (top.Count > 1)
+            if (who.Count <= Balance.FewPlayers ? top.Count > 1 : votes.Values.Sum() >= FightFrom(who.Count))
             {
                 var armed = Enumerable.Range(0, who.Count).Where(k => choice[k] != Share && HasBat(who[k])).ToList();
                 if (armed.Count != 1)
                 {
-                    r.end = PactEnd.Fight; r.target = -1;
+                    r.end = PactEnd.Fight;
                     r.food = S.food; r.water = S.water;
                     S.food = S.water = 0;
                     Hunger(r);
@@ -68,6 +73,7 @@ namespace StrandBerry
                 r.bat = who[armed[0]];
                 r.target = choice[armed[0]];
             }
+            else r.target = Pick(top);      // Luck decides a tie among many.
             r.end = PactEnd.Betrayed;
             r.verdict = Condemn(r.target);
             return r;
@@ -82,11 +88,20 @@ namespace StrandBerry
             {
                 var p = P(i);
                 if (p.Has(ration)) { p.Remove(ration); r.ate.Add(i); }
-                else if (Starving(i)) { p.alive = false; p.fate = Fate.Starved; r.starved.Add(i); bags.AddRange(p.Bag()); p.food = p.water = 0; p.items.Clear(); }
+                else if (Weak(i)) { r.starved.Add(i); bags.AddRange(Die(i, Starving(i) ? Fate.Starved : Fate.Snake)); }
                 else { p.hungry = S.day; r.hungry.Add(i); }
             }
             EndMeal();
             Inherit(bags);
+        }
+
+        /// <summary>Returns what was in the bag.</summary>
+        List<Item> Die(int i, Fate fate)
+        {
+            var p = P(i); var bag = p.Bag();
+            p.alive = false; p.fate = fate;
+            p.food = p.water = 0; p.items.Clear();
+            return bag;
         }
 
         /// <summary>The camp keeps the rations and planks of a dead fruit. The rest is lost.</summary>
@@ -115,12 +130,14 @@ namespace StrandBerry
             else S.outcome = S.players.Any(p => p.gone) ? Outcome.Storm : Outcome.Nobody;
         }
 
-        /// <summary>The secret choice of a bot in a practice game. A hungry bot trusts nobody.</summary>
+        /// <summary>The secret choice of a bot in a practice game. A weak bot trusts nobody, and a caught raft thief is the first choice.</summary>
         public int BotPact(int bot)
         {
-            double mean = .15 + P(bot).greed * .45 + (Starving(bot) ? .4 : 0);
+            double mean = .15 + P(bot).greed * .45 + (Weak(bot) ? .4 : 0);
             if (Chance() >= mean) return Share;
-            return S.vote.need == Need.Raft ? bot : Pick(Candidates.Where(x => x != bot).ToList());
+            if (S.vote.need == Need.Raft) return bot;
+            var others = Candidates.Where(x => x != bot).ToList(); var hot = others.Where(x => S.today.steal.Contains(x)).ToList();
+            return hot.Count > 0 && Chance() < .7 ? Pick(hot) : Pick(others);
         }
     }
 }

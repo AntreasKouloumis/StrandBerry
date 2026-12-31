@@ -29,12 +29,14 @@ namespace StrandBerry
             Go(Step.Result, note);
         }
 
-        // ---- Fishing: tap one of three shadows. A big fish is rare and fast, and only its middle counts. A touch at the edge pulls off a small bite.
+        // ---- Fishing: tap one of three shadows. A big fish is rare and fast, and only its middle counts. A tap right in front of a fish catches it too, because it swims into the hook. After a miss or a touch at the edge, a tiny fish takes the hook, so nobody comes back with nothing.
 
         void FishGame()
         {
             var sea = SmallGame(Sea, true, FishGame, T("fishTap"), T("fishHelp"), "fish");
-            // core is the part of a fish, from its middle, that the hook holds. rest is the longest time without this fish. lane is the height at which it mostly swims.
+            // front is how far before the mouth a tap still catches the fish, and tail how much of the half behind the middle holds.
+            float[] front = { 30, 30, 38 }, tail = { 1f, .8f, .25f };
+            // core is the part of a fish, up and down from its middle, that the hook holds. rest is the longest time without this fish. lane is the height at which it mostly swims.
             float[] size = { 92, 127, 176 }, seconds = { 2.9f, 1.75f, .9f }, core = { 1f, .8f, .49f }, rest = { .85f, 1.05f, 1.75f }, lane = { .06f, .72f, .36f };
             var level = new float[3]; var dash = new float[3];
             var fish = new VisualElement[3];
@@ -73,9 +75,9 @@ namespace StrandBerry
                 for (int k = 0; k < 3; k++)
                 {
                     float x = fish[k].resolvedStyle.left, y = fish[k].resolvedStyle.top;
-                    float across = Mathf.Abs(at.x - x - size[k] / 2) / (size[k] / 2), down = Mathf.Abs(at.y - y - size[k] / 2) / (size[k] * .38f);
-                    if (across > 1 || down > 1 || fish[k].style.left.value.value < -size[k]) continue;
-                    bool edge = Mathf.Max(across, down) > core[k];
+                    float ahead = (at.x - x - size[k] / 2) * way[k], half = size[k] / 2, down = Mathf.Abs(at.y - y - size[k] / 2) / (size[k] * .38f);
+                    if (ahead < -half || ahead > half + front[k] || down > 1 || fish[k].style.left.value.value < -size[k]) continue;
+                    bool edge = ahead < -tail[k] * half || down > core[k];
                     if (caught >= 0 && (edge || !near)) continue;      // A firm hold beats a touch.
                     caught = k; near = edge;
                 }
@@ -83,12 +85,15 @@ namespace StrandBerry
                 Reel(at);
             });
 
-            // A hook drops from above, and pulls the fish by its mouth out of the top of the screen. After a miss it comes up empty.
+            // A hook drops from above, and pulls the fish by its mouth out of the top of the screen. After a miss a new tiny fish bites.
             void Reel(Vector2 at)
             {
-                const float Hook = 90;
+                const float Hook = 90, Tiny = 60;
                 int k = caught;
-                float half = k < 0 ? 0 : size[k] / 2, high = sea.worldBound.y - sea.panel.visualTree.worldBound.y;
+                // The tiny fish appears when the hook is in the water.
+                var prey = k < 0 ? sea.PictureAt("icon_fish", -400, 0, Tiny, Tiny) : fish[k];
+                int facing = k < 0 ? 1 : way[k];
+                float half = (k < 0 ? Tiny : size[k]) / 2, high = sea.worldBound.y - sea.panel.visualTree.worldBound.y;
                 Vector2 middle = k < 0 ? at : new Vector2(fish[k].resolvedStyle.left + half, fish[k].resolvedStyle.top + half);
                 var line = sea.Box("line");
                 var hook = sea.PictureAt("hook", 0, 0, Hook, Hook);
@@ -101,16 +106,18 @@ namespace StrandBerry
                     if (drop >= 1 && !bitten)
                     {
                         bitten = true;
-                        sounds.Play(k >= 0 ? "reel" : near ? "slip" : "plop");
-                        if (k >= 0) fish[k].RemoveFromClassList("shadowFish");
+                        if (k < 0) sounds.Play(near ? "slip" : "plop");
+                        sounds.Play("reel");
+                        prey.RemoveFromClassList("shadowFish");
                     }
                     float rise = pull * (middle.y + half + high + 160), a = turn * Mathf.PI / 2;
-                    Vector2 mouth = middle + new Vector2(k < 0 ? 0 : way[k] * Mathf.Cos(a), -Mathf.Sin(a)) * half * .84f;
+                    Vector2 mouth = middle + new Vector2(facing * Mathf.Cos(a), -Mathf.Sin(a)) * half * .84f;
                     mouth.y -= rise;
-                    if (k >= 0)
+                    if (k >= 0 || bitten)
                     {
-                        fish[k].style.left = middle.x - half; fish[k].style.top = middle.y - half - rise;
-                        fish[k].style.rotate = new Rotate(-way[k] * 90 * turn + 9 * turn * Mathf.Sin(t * 45));
+                        prey.style.left = middle.x - half; prey.style.top = middle.y - half - rise;
+                        if (k < 0) { float grow = Mathf.Clamp01((t - .24f) / .1f); prey.style.scale = new Scale(new Vector2(-facing * grow, grow)); }
+                        prey.style.rotate = new Rotate(-facing * 90 * turn + 9 * turn * Mathf.Sin(t * 45));
                     }
                     // The bend of the hook sits at the mouth.
                     float top = Mathf.Lerp(-high - Hook, mouth.y - Hook * .86f, 1 - (1 - drop) * (1 - drop));
@@ -119,7 +126,7 @@ namespace StrandBerry
                 }, () =>
                 {
                     match.Catch(near ? slipped : k, near);
-                    Won(T(near ? "fishNear" : k < 0 ? "fishMiss" : "fish" + k), k < 0 ? near ? "good" : "bad" : k == 2 ? "tada" : "splash");
+                    Won(T(near ? "fishNear" : k < 0 ? "fishMiss" : "fish" + k), k < 0 ? "good" : k == 2 ? "tada" : "splash");
                 });
             }
         }
@@ -364,7 +371,7 @@ namespace StrandBerry
                 for (int k = 0; k < h.n; k++) { var log = pics.Picture("icon_wood", "jungleLog"); if (k == h.n - 1) log.Pop(); }
                 end.Text(Texts.Count("logs", h.n), "big h1 middle jungleCount");
                 var row = end.Box("row duo");
-                row.Button("dark choice", Walk, T("more")).SetEnabled(match.CanCarryMore);
+                if (match.CanCarryMore) row.Button("dark choice", Walk, T("more"));
                 row.Button("go choice", () => Bank(false), T("takeBack", h.n));
             }
 
@@ -412,7 +419,7 @@ namespace StrandBerry
                     head.style.scale = new Scale(Vector2.one * (Mathf.Lerp(.04f, 1.1f, jump * jump) + 1.3f * t * t));
                     head.style.translate = new Translate(9 * calm * Mathf.Sin(t * 70), -200);
                     fade.style.opacity = Mathf.Clamp01((t - .72f) / .28f);
-                }, () => Go(Step.Result));
+                }, () => { if (match.Starving(match.Current)) Bank(false); else Go(Step.Result); });      // A bite kills a hungry fruit at once.
             }
         }
     }

@@ -8,6 +8,20 @@ $log = Join-Path $project 'Logs/build.log'
 
 function Stop-With($message) { Write-Host ''; Write-Host $message -ForegroundColor Yellow; exit 1 }
 
+# Unity ends with the same exit code for every problem, so the reason comes from its log and from what it prints.
+# That the project is open already is only printed.
+function Get-Reason($log, $said) {
+    $lines = @(foreach ($file in $log, $said) { if (Test-Path $file) { Get-Content $file } })
+    $errors = @($lines | Where-Object { $_ -match '^\S.*\(\d+,\d+\): error ' } | Select-Object -Unique)
+    if ($errors.Count -gt 0) {
+        $first = $errors[0] -replace '^.*[\\/](?=[^\\/]+\(\d+,\d+\): error )', '' -replace ' and no accessible extension method.*$', ''
+        return "The code has $($errors.Count) compile error(s). The first one:`n$first"
+    }
+    if ($lines -match 'another Unity instance is running|Multiple Unity instances cannot open') { return 'This project is open in Unity. Close it, then run this again.' }
+    if ($lines -match 'No valid Unity Editor license') { return 'Unity has no license. Sign in to Unity Hub, then run this again.' }
+    return 'The reason is in the log.'
+}
+
 if (-not $UnityRoots) {
     $UnityRoots = @(Join-Path $env:ProgramFiles 'Unity/Hub/Editor')
     # Unity Hub stores a custom install folder as one quoted string.
@@ -43,13 +57,15 @@ if (-not $unity) { $unity = $ready[0] }
 
 New-Item -ItemType Directory -Force (Join-Path $project 'Logs') | Out-Null
 if (Test-Path $apk) { Remove-Item $apk }
+if (Test-Path $log) { Remove-Item $log -ErrorAction SilentlyContinue }   # An old log would give an old reason.
 Write-Host ("Building with Unity " + $unity.Name + ". The first build is the slowest. Keep this window open.")
 $options = @('-batchmode', '-projectPath', "`"$project`"", '-buildTarget', 'Android', '-executeMethod', 'StrandBerry.ProjectSetup.BuildFromControls', '-logFile', "`"$log`"")
-$run = Start-Process -FilePath $unity.Exe -ArgumentList $options -PassThru
+$said = Join-Path $project 'Logs/build-output.txt'
+$run = Start-Process -FilePath $unity.Exe -ArgumentList $options -PassThru -NoNewWindow -RedirectStandardOutput $said
 $null = $run.Handle   # Windows PowerShell only reports the exit code if the handle was read.
 $run.WaitForExit()
 if ($run.ExitCode -ne 0 -or -not (Test-Path $apk)) {
-    Stop-With ("The build failed. Close this project in Unity if it is open, check that Unity Hub is signed in, then run this again.`nDetails: $log")
+    Stop-With ("The build failed. " + (Get-Reason $log $said) + "`nDetails: $log")
 }
 Write-Host "APK saved: $apk" -ForegroundColor Green
 

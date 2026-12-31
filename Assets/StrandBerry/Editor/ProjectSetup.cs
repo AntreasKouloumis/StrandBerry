@@ -16,9 +16,9 @@ namespace StrandBerry
     public static class ProjectSetup
     {
         const string ScenePath = "Assets/StrandBerry/Scenes/Game.unity", Apk = "Builds/StrandBerry.apk", Id = "com.strandberry.game",
-            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.13";
+            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.15";
         const string PanelPath = "Assets/StrandBerry/Resources/StrandBerry/Panel.asset", ThemePath = "Assets/StrandBerry/Resources/StrandBerry/Theme.tss";
-        const int VersionCode = 14;
+        const int VersionCode = 16;
 
         static ProjectSetup()
         {

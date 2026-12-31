@@ -13,6 +13,7 @@
 .grow { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .end { margin-top: auto; margin-bottom: 0; }
 .end > .btn { margin-top: 8px; }
+.foot { padding: 8px 12px 16px 12px; flex-shrink: 0; }
 .at { position: absolute; }
 .fill { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 .picture { -unity-background-scale-mode: scale-to-fit; flex-shrink: 0; }
@@ -49,10 +50,6 @@
 .dark > .top { background-color: #12303a; }
 .light { background-color: #bccace; color: #12303a; }
 .light > .top { background-color: #ffffff; }
-.quiet { background-color: rgba(0, 0, 0, 0); color: #12303a; min-height: 48px; padding: 8px 12px; }
-.quiet > .top { display: none; }
-.onDark .quiet { color: #ffffff; }
-.quiet > .label { font-size: 15px; }
 .row { flex-direction: row; }
 .choice { flex-grow: 1; flex-basis: 0; min-height: 80px; }
 .duo { margin-left: -4px; margin-right: -4px; margin-bottom: 0; }
@@ -151,6 +148,11 @@
 .fillWater { background-color: #a9e0f7; }
 .fillWood { background-color: #e6c59c; }
 .jobIcon { width: 120px; height: 120px; }
+.tight .jobIcon { width: 76px; height: 76px; }
+.tight .jobs { min-height: 168px; }
+.crowded .jobIcon { width: 88px; height: 88px; }
+.tight.crowded .jobIcon { width: 56px; height: 56px; }
+.crowded .jobs { min-height: 144px; }
 .jobName { font-size: 32px; }
 .greek .jobName { font-size: 23px; }
 .jobCamp { font-size: 23px; }
@@ -161,6 +163,7 @@
 .wideName { font-size: 19px; }
 .greek .wideName { font-size: 16px; }
 .wideInfo { font-size: 14px; }
+.raftPair { flex-shrink: 0; }
 .bag { background-color: #12303a; color: #ffffff; border-radius: 16px; padding: 12px; }
 .bagRow { flex-direction: row; align-items: center; margin-top: 8px; }
 .bagIcon { width: 40px; height: 40px; margin-right: 8px; }
@@ -236,17 +239,34 @@
 .bats { flex-direction: row; align-items: center; }
 
 /* Night */
-.sheet { background-color: #ffffff; color: #12303a; border-top-left-radius: 24px; border-top-right-radius: 24px; margin-top: -24px; }
-.reportRow { flex-direction: row; align-items: center; margin-bottom: 8px; }
-.reportRow > .text { font-size: 19px; }
+.sheet { background-color: #4a2f9e; color: #ffffff; border-top-left-radius: 24px; border-top-right-radius: 24px; margin-top: -24px; }
+.sheet > .h1 { margin-bottom: 0; }
+.nightSub { font-size: 17px; }
+/* Four bright cards, one for each job, share the free height. */
+.dids { flex-grow: 1; margin: 0 -4px; }
+.didPair { flex-direction: row; flex-grow: 1; }
+.did { flex-basis: 0; flex-grow: 1; margin: 0 4px 8px 4px; padding: 6px 8px; min-height: 96px; border-radius: 16px; align-items: center; justify-content: center; }
+.didWater { background-color: #1590e6; }
+.didFish { background-color: #f2512f; }
+.didWood { background-color: #d9780f; }
+.didWreck { background-color: #0fa06a; }
+.didNone { background-color: #6547c4; }
+.didNone .didIcon { opacity: 0.45; }
+.didTop { flex-direction: row; align-items: center; justify-content: center; }
+.didIcon { width: 60px; height: 60px; margin-right: 8px; }
+.didNumber { font-size: 42px; }
+.greek .didNumber { font-size: 34px; }
+.didWords { font-size: 15px; }
+.reportRow { flex-direction: row; align-items: center; margin-bottom: 8px; background-color: #7350d6; border-radius: 16px; padding: 4px 8px; }
+.reportRow > .text { font-size: 16px; }
 .reportIcon { width: 48px; height: 48px; margin-right: 8px; }
-.bad { background-color: #ffe1dc; border-radius: 16px; padding: 8px; }
+.bad { background-color: #d81f3d; }
 /* The numbers of the night: three cards share the whole screen. */
 .stock { padding-top: 0; padding-bottom: 16px; }
-.card { flex-grow: 1; margin-bottom: 8px; border-radius: 16px; padding: 4px 8px; justify-content: space-around; }
-.cardWater { background-color: #d3effa; }
-.cardFood { background-color: #ffe0d6; }
-.cardWood { background-color: #f3e0c8; }
+.card { color: #12303a; flex-grow: 1; margin-bottom: 8px; border-radius: 16px; padding: 4px 8px; justify-content: space-around; }
+.cardWater { background-color: #6fd0ff; }
+.cardFood { background-color: #ffa588; }
+.cardWood { background-color: #ffc65c; }
 .cardIcon { width: 40px; height: 40px; margin-right: 8px; }
 .cardName { font-size: 27px; }
 .greek .cardName { font-size: 21px; }
@@ -317,6 +337,23 @@
 .pactKind { background-color: #a6dd78; }
 .pactMean { background-color: #ff8f7a; }
 
+/* Many fruits choose: small faces, and one line for each on the page that shows the choices. */
+.crowd .loser { width: 72px; height: 80px; margin: 4px; }
+.cast { align-items: center; }
+.pactMany > .pactCard { flex-wrap: nowrap; padding: 4px 12px; margin-bottom: 6px; }
+.pactMany .whoFruit { width: 40px; height: 44px; }
+.pactMany .whoText { font-size: 18px; }
+.pactMany .pactWord { width: 190px; font-size: 17px; margin-top: 0; }
+.greek .pactMany .whoText, .greek .pactMany .pactWord { font-size: 14px; }
+
+/* A fruit that a hungry night would kill: red for hunger, green for a snake bite. */
+.warn { background-color: #c9251a; color: #ffffff; border-radius: 16px; padding: 8px 12px; border-width: 2px; border-color: #ffffff; }
+.warnSick { background-color: #2f7d17; }
+.discWarn { position: absolute; left: -16px; right: -16px; bottom: -8px; font-size: 18px; }
+.castWarn { font-size: 14px; padding: 2px 10px; margin-top: -10px; }
+.patient { width: 134px; height: 150px; }
+.bigPatient { width: 240px; height: 268px; margin-top: auto; }
+
 /* The last picture on the island */
 .at.head { overflow: hidden; }
 .splash { background-color: #d7f3ff; border-radius: 6px; }
@@ -332,11 +369,20 @@
 
 /* A fight after two betrayals */
 .pactSum { margin-top: 16px; }
-.ring { height: 176px; }
-.facts { margin-top: 8px; }
-.fact { flex-direction: row; align-items: center; min-height: 48px; padding: 8px 12px; margin-bottom: 8px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.12); }
-.factBad { background-color: #a5302a; }
-.factPic { width: 36px; height: 40px; margin-right: 12px; }
+.ring { height: 144px; }
+.facts { margin-top: 0; }
+.fact { align-items: center; padding: 6px 12px; margin-bottom: 6px; border-radius: 16px; }
+.factHead { font-size: 19px; }
+.greek .factHead { font-size: 15px; }
+.factGood { background-color: #2f7d17; }
+.factBad { background-color: #d81f3d; }
+.factHungry { background-color: #ffb81c; color: #12303a; }
+.factFace { width: 44px; height: 49px; margin: 0 4px; }
+.lost { flex-direction: row; padding: 4px; margin-bottom: 6px; border-radius: 16px; }
+.lostPart { flex-direction: row; align-items: center; flex-grow: 1; flex-basis: 0; padding: 0 4px; }
+.lostIcon { width: 52px; height: 52px; margin-right: 6px; }
+.lostNumber { font-size: 32px; }
+.lost .b { font-size: 14px; }
 
 /* The newspaper. It stands after the other fonts, because it has its own. */
 .paper { padding: 12px; margin-bottom: 24px; background-color: #f0e7d0; }
