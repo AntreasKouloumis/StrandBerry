@@ -95,6 +95,9 @@ namespace StrandBerry
             { "hiddenFood", new[] { "{0} hidden food", "{0} κρυφό φαγητό" } }, { "hiddenWater", new[] { "{0} hidden water", "{0} κρυφό νερό" } },
             { "give", new[] { "Give 1", "Δώσε 1" } }, { "use", new[] { "Use", "Χρήση" } }, { "aim", new[] { "Aim", "Στόχος" } },
             { "gave", new[] { "1 {0} goes to the camp. Nobody knows it was you.", "1 {0} πάει στην κατασκήνωση. Κανείς δεν ξέρει ότι ήσουν εσύ." } },
+            { "aimCrab", new[] { "Whose bed gets the crab?", "Σε ποιο κρεβάτι;" } },
+            { "pinched", new[] { "Crab in the bed!", "Καβούρι στο κρεβάτι!" } }, { "pinchedInfo", new[] { "Nobody saw who put the crab there.", "Κανείς δεν είδε ποιος έβαλε το καβούρι." } },
+            { "pinchedWho1", new[] { "{0} got pinched and misses today.", "{0} τσιμπήθηκε και χάνει τη σημερινή μέρα." } }, { "pinchedWho2", new[] { "{0} got pinched and miss today.", "{0}: τσιμπήθηκαν και χάνουν τη σημερινή μέρα." } },
             { "aimAt", new[] { "{0}: who gets it?", "{0}: σε ποιον;" } },
 
             // The trade page
@@ -127,7 +130,7 @@ namespace StrandBerry
             { "walk0", new[] { "Deeper into the jungle", "Πιο βαθιά στη ζούγκλα" } },
             { "walk1", new[] { "Something moves", "Κάτι κουνιέται" } },
             { "walk2", new[] { "Do not breathe", "Μην αναπνέεις" } },
-            { "crateTap", new[] { "What do you break open?", "Τι θα σπάσεις;" } },
+            { "crateTap", new[] { "Break one open", "Σπάσε ένα" } },
             { "crateHelp", new[] { "Tap it 3 times to break it open.", "Πάτα το 3 φορές για να σπάσει." } },
             { "crateRest", new[] { "In the other two: {0}.", "Στα άλλα δύο: {0}." } },
 
@@ -155,7 +158,7 @@ namespace StrandBerry
             // What an item did
             { "did.Planks", new[] { "Planks are on the raft.", "Οι σανίδες μπήκαν στη σχεδία." } },
             { "did.Baro0", new[] { "The storm is tonight.", "Η μπόρα έρχεται απόψε." } }, { "did.Baro1", new[] { "The storm lands in {0} day.", "Η μπόρα έρχεται σε {0} μέρα." } }, { "did.Baro2", new[] { "The storm lands in {0} days.", "Η μπόρα έρχεται σε {0} μέρες." } },
-            { "did.Crab", new[] { "{0} misses tomorrow.", "{0} χάνει την αυριανή μέρα." } }, { "did.Spy", new[] { "In {0} bag: {1}.", "Στην τσάντα {0}: {1}." } },
+            { "did.Crab", new[] { "The crab is in {1} bed. {0} misses tomorrow.", "Το καβούρι είναι στο κρεβάτι {1}. {0} χάνει την αυριανή μέρα." } }, { "did.Spy", new[] { "In {0} bag: {1}.", "Στην τσάντα {0}: {1}." } },
             { "did.Hook", new[] { "You stole {0}.", "Έκλεψες: {0}." } }, { "did.Hook0", new[] { "{0} bag was empty.", "Άδεια η τσάντα {0}." } },
             { "did.Gun", new[] { "{0} bag is yours: {1}.", "Η τσάντα {0} είναι δική σου: {1}." } }, { "did.GunPan", new[] { "The bullet bounced off a frying pan.", "Η σφαίρα χτύπησε σε τηγάνι." } },
 
@@ -197,7 +200,7 @@ namespace StrandBerry
             { "r.Wreck2", new[] { "{0} fruits searched the wreck in secret.", "{0} φρούτα έψαξαν κρυφά το ναυάγιο." } },
             { "r.shotPan", new[] { "{0} shot at {1}. A frying pan stopped the bullet.", "{0} πυροβόλησε {1}. Ένα τηγάνι σταμάτησε τη σφαίρα." } },
             { "r.snakeDead", new[] { "Hungry and bitten by a snake. Dead: {0}.", "Πείνα και δάγκωμα φιδιού. Πέθανε: {0}." } },
-            { "r.bitten", new[] { "Bitten by a snake: {0}. No turn tomorrow, and a hungry night kills.", "Δάγκωμα φιδιού: {0}. Αύριο δεν παίζουν, και μια νύχτα πείνας σκοτώνει." } }, { "r.crab", new[] { "Someone put a crab in bed with: {0}.", "Κάποιος έβαλε καβούρι στο κρεβάτι: {0}." } },
+            { "r.bitten", new[] { "Bitten by a snake: {0}. No turn tomorrow, and a hungry night kills.", "Δάγκωμα φιδιού: {0}. Αύριο δεν παίζουν, και μια νύχτα πείνας σκοτώνει." } }, { "r.crab", new[] { "Crab in the bed: {0}. No turn tomorrow. Nobody saw who did it.", "Καβούρι στο κρεβάτι: {0}. Χωρίς σειρά αύριο. Κανείς δεν είδε ποιος το έκανε." } },
             { "Water", new[] { "Water", "Νερό" } }, { "Food", new[] { "Food", "Φαγητό" } }, { "short", new[] { "{0} short", "Λείπουν {0}" } },
             { "run", new[] { "Run for the raft", "Όλοι στη σχεδία" } }, { "noWater", new[] { "Not enough water", "Δεν φτάνει το νερό" } }, { "noFood", new[] { "Not enough food", "Δεν φτάνει το φαγητό" } }, { "sleep", new[] { "Eat, drink, sleep", "Φαΐ, νερό, ύπνος" } },
 
@@ -314,10 +317,10 @@ namespace StrandBerry
 
             // Items: name, then what it does
             { "item.Food", new[] { "1 food", "1 φαγητό" } }, { "item.Water", new[] { "1 water", "1 νερό" } },
-            { "item.Tin", new[] { "Tinned beans", "Κονσέρβα φασόλια" } }, { "info.Tin", new[] { "2 hidden food. Saves you when food runs out.", "2 κρυφό φαγητό. Σε σώνει όταν τελειώσει το φαγητό." } },
-            { "item.Bottle", new[] { "Sealed bottle", "Σφραγισμένο μπουκάλι" } }, { "info.Bottle", new[] { "2 hidden water. Saves you when water runs out.", "2 κρυφό νερό. Σε σώνει όταν τελειώσει το νερό." } },
+            { "item.Tin", new[] { "Tinned beans", "Κονσέρβα φασόλια" } }, { "info.Tin", new[] { "1 hidden food. Saves you when food runs out.", "1 κρυφό φαγητό. Σε σώνει όταν τελειώσει το φαγητό." } },
+            { "item.Bottle", new[] { "Sealed bottle", "Σφραγισμένο μπουκάλι" } }, { "info.Bottle", new[] { "1 hidden water. Saves you when water runs out.", "1 κρυφό νερό. Σε σώνει όταν τελειώσει το νερό." } },
             { "item.Planks", new[] { "Planks", "Σανίδες" } }, { "info.Planks", new[] { "3 wood for the raft.", "3 ξύλα για τη σχεδία." } },
-            { "item.Crab", new[] { "Crab", "Καβούρι" } }, { "info.Crab", new[] { "Put it in a bed. That fruit misses tomorrow. Nobody learns who did it.", "Βάλ' το σε ένα κρεβάτι. Το φρούτο χάνει την αυριανή μέρα. Κανείς δεν μαθαίνει ποιος το έκανε." } },
+            { "item.Crab", new[] { "Crab", "Καβούρι" } }, { "info.Crab", new[] { "Hide it in somebody's bed. That fruit gets pinched and misses tomorrow. Nobody learns who did it.", "Κρύψ' το στο κρεβάτι κάποιου. Το φρούτο τσιμπιέται και χάνει την αυριανή μέρα. Κανείς δεν μαθαίνει ποιος το έκανε." } },
             { "item.Spy", new[] { "Spyglass", "Κιάλι" } }, { "info.Spy", new[] { "Look inside one bag.", "Κοίτα μέσα σε μία τσάντα." } },
             { "item.Hook", new[] { "Fishing hook", "Αγκίστρι" } }, { "info.Hook", new[] { "Steal one hidden thing from a bag.", "Κλέψε ένα κρυφό πράγμα από μία τσάντα." } },
             { "item.Baro", new[] { "Barometer", "Βαρόμετρο" } }, { "info.Baro", new[] { "Shows how many days until the storm.", "Δείχνει σε πόσες μέρες έρχεται η μπόρα." } },

@@ -21,7 +21,7 @@ namespace StrandBerry
             var m = new Match(s, random);
             int n = fruits.Count;
             s.storm = random.Next(Balance.StormMin, Balance.StormMax + 1);
-            s.food = s.water = Balance.Start(n);
+            s.food = s.water = Balance.Start(n); s.wood = Balance.StartWood(n);
             for (int i = 0; i < n; i++) s.players.Add(new Player { fruit = fruits[i], bot = bots && i > 0, greed = (float)random.NextDouble() });
 
             // Everybody starts with an empty bag. Wash fills it, one thing each turn.
@@ -80,6 +80,9 @@ namespace StrandBerry
             return k;
         }
 
+        /// <summary>How many life jackets can still be found.</summary>
+        int JacketsLeft { get { return Balance.Jackets(S.players.Count) - S.players.Sum(p => p.items.Count(k => k == Item.Jacket)); } }
+
         void PutBack(Item k) { S.deck.Insert(random.Next(S.deck.Count + 1), k); }
 
         /// <summary>Puts a new find in a bag. Tins and bottles become rations. A gun is always found empty.</summary>
@@ -98,9 +101,10 @@ namespace StrandBerry
         public void BeginDay()
         {
             S.day++;
-            S.rain = LastDay ? Balance.Rain.Max() : Pick(Balance.Rain);
-            S.today = new Day();
+            S.rain = LastDay ? Balance.StormRain : Pick(Balance.Rain);
             var l = Living;
+            S.pinched = l.Where(S.today.crab.Contains).ToList();
+            S.today = new Day();
             int k = (S.day - 1) % l.Count;
             S.order.Clear();
             foreach (int i in l.Skip(k).Concat(l.Take(k)))
@@ -116,9 +120,10 @@ namespace StrandBerry
         public Item Wash()
         {
             if (S.washed != Item.None) return S.washed;
-            int r = random.Next(Balance.Beach.Sum(b => b.count)), k = 0;
-            while ((r -= Balance.Beach[k].count) >= 0) k++;
-            Find(P(Current), S.washed = Balance.Beach[k].item);
+            var beach = Balance.Beach.Where(b => b.item != Item.Jacket || JacketsLeft > 0).ToList();
+            int r = random.Next(beach.Sum(b => b.count)), k = 0;
+            while ((r -= beach[k].count) >= 0) k++;
+            Find(P(Current), S.washed = beach[k].item);
             return S.washed;
         }
 
@@ -130,7 +135,12 @@ namespace StrandBerry
             if (job == Job.Wood) h.n = 1;
             if (job == Job.Wreck)
             {
-                for (int k = 0; k < Balance.Crates; k++) h.crates.Add(Draw());
+                while (h.crates.Count < Balance.Crates)
+                {
+                    // A life jacket too many is left out for good.
+                    var k = Draw();
+                    if (k != Item.Jacket || h.crates.Count(x => x == k) < JacketsLeft) h.crates.Add(k);
+                }
                 h.item = h.crates[0];
             }
         }

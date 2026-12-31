@@ -253,7 +253,11 @@ namespace StrandBerry
 
         void WreckGame()
         {
-            var space = SmallGame(0x2b6f8f, true, WreckGame, T("crateTap"), T("crateHelp"), "wreck");
+            var space = SmallGame(0x7d4c2e, true, WreckGame, T("crateTap"), T("crateHelp"), "wreck");
+            // The page is the inside of the ship: a wall of wide boards.
+            var hull = space.parent.Box("fill hull");
+            for (int k = 0; k < 6; k++) hull.Box("board");
+            hull.SendToBack();
             int chosen = -1, taps = 0;
             var crates = new List<Button>();
 

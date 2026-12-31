@@ -202,6 +202,28 @@ namespace StrandBerry
             Haul(p, note);
         }
 
+        /// <summary>The morning after a crab. Everybody sees who stays in bed, so nobody wonders why that fruit is skipped.</summary>
+        void CrabPage()
+        {
+            var l = S.pinched;
+            var p = Open(Sand, false, CrabPage).Box("pad centre");
+            music.Play("day");
+            sounds.Play("item_Crab");
+            p.Text(T("pinched"), "big h1 middle");
+            var beds = p.Box("beds" + (l.Count > 1 ? " bedsMany" : ""));
+            foreach (int i in l)
+            {
+                var bed = beds.Box("bed");
+                bed.Box("pillow");
+                bed.Picture(Face(i, "scared"), "sleeper");
+                bed.Box("blanket"); bed.Box("sheetEdge");
+                bed.Picture("icon_crab", "pincher").Pop(.35f);
+            }
+            p.Text(T("pinchedWho" + Mathf.Min(l.Count, 2), l.Count == 1 ? Who(l[0]) : Names(l)), "big h2 middle");
+            p.Text(T("pinchedInfo"), "info middle");
+            p.Box("end").Button("go", () => { S.pinched.Clear(); NextTurn(); }, T("next"));
+        }
+
         /// <summary>Every turn starts with a present from the sea. It needs no choice, only one press.</summary>
         void FindPage()
         {
@@ -348,7 +370,7 @@ namespace StrandBerry
             ticking = true;
             var who = p.Box("who");
             who.Picture(IconOf(k), "whoIcon");
-            who.Text(T("aimAt", Texts.Item(k)), "big whoText");
+            who.Text(k == Item.Crab ? T("aimCrab") : T("aimAt", Texts.Item(k)), "big whoText");
             Faces(p, match.Living.Where(x => x != i), "ok", to =>
             {
                 var e = match.Use(i, k, to);
@@ -393,7 +415,7 @@ namespace StrandBerry
             switch (e.item)
             {
                 case Item.Baro: return T("did.Baro" + Mathf.Min(e.days, 2), e.days);
-                case Item.Crab: return T("did.Crab", Who(e.target));
+                case Item.Crab: return T("did.Crab", Who(e.target), whose);
                 case Item.Spy: return T("did.Spy", whose, Texts.Bag(e.bag));
                 case Item.Hook: return e.loot == Item.None ? T("did.Hook0", whose) : T("did.Hook", Texts.Lower(e.loot));
                 case Item.Gun: return S.today.shots.Last().pan ? T("did.GunPan") : T("did.Gun", whose, Texts.Bag(e.bag));

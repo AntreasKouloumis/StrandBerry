@@ -40,7 +40,7 @@ namespace StrandBerry
                 int a = m.Current; var k = m.Wash();
                 Assert.IsFalse(Match.Weapon(k));
                 int size = m.P(a).Bag().Count;
-                Assert.AreEqual(k == Item.Tin || k == Item.Bottle ? 2 : 1, size);
+                Assert.AreEqual(1, size);
                 Assert.AreEqual(k, m.Wash()); Assert.AreEqual(size, m.P(a).Bag().Count, "only once in a turn");
                 m.Start(Job.Fish); m.Bank(false); m.EndTurn();
                 Assert.AreEqual(Item.None, m.S.washed, "the next fruit gets its own");
@@ -90,6 +90,71 @@ namespace StrandBerry
             Assert.AreEqual(lives, m.P(a).alive);
             Assert.AreEqual(!lives, r.starved.Contains(a));
             if (!lives) Assert.AreEqual(Fate.Snake, m.P(a).fate);
+        }
+
+        [TestCase(2)]
+        [TestCase(5)]
+        [TestCase(8)]
+        public void OneGoodTripNeverFeedsTheCampForTheWholeGame(int players)
+        {
+            var m = New(players); m.S.storm = 99;
+            Assert.AreEqual(0, m.Seats, "the first logs are not a seat yet");
+            // Dinners up to the earliest storm, and one ration each for the raft.
+            int needed = players * Balance.StormMin, best = 0;
+            for (int day = 0; day < 40; day++) { m.BeginDay(); best = Math.Max(best, Balance.Water(Balance.Marks, m.S.rain)); }
+            Assert.AreEqual(4, best);
+            Assert.Less(Balance.Start(players) + best + Balance.BottleWater, needed);
+            Assert.Less(Balance.Start(players) + Balance.FishSizes.Max() + Balance.TinFood, needed);
+        }
+
+        [TestCase(2, 1)]
+        [TestCase(5, 1)]
+        [TestCase(6, 2)]
+        [TestCase(8, 2)]
+        public void MostFruitsNeedTheRaftBecauseLifeJacketsAreFew(int players, int most)
+        {
+            int seen = 0;
+            for (int seed = 0; seed < 60; seed++)
+            {
+                var m = New(players, seed); m.S.storm = 99;
+                for (int turn = 0; turn < 100; turn++)
+                {
+                    if (m.LapDone) m.BeginDay();
+                    m.Wash(); m.Start(Job.Wreck);
+                    int held = m.S.players.Sum(p => p.items.Count(k => k == Item.Jacket));
+                    Assert.LessOrEqual(held + m.S.haul.crates.Count(k => k == Item.Jacket), most);
+                    m.OpenCrate(turn % Balance.Crates); m.Finish(false);
+                    seen = Math.Max(seen, held);
+                }
+            }
+            Assert.AreEqual(most, seen);
+        }
+
+        [Test]
+        public void ATinAndABottleAreOneRationEach()
+        {
+            var m = Evening(3, 9, 9); int i = m.Current;
+            m.Start(Job.Wreck); m.S.haul.crates[0] = Item.Bottle; m.OpenCrate(0); m.Finish(false);
+            Assert.AreEqual(1, m.P(i).water);
+            i = m.Current;
+            m.Start(Job.Wreck); m.S.haul.crates[0] = Item.Tin; m.OpenCrate(0); m.Finish(false);
+            Assert.AreEqual(1, m.P(i).food);
+        }
+
+        [Test]
+        public void ACrabTakesOneDayAndTheMorningTellsWho()
+        {
+            var m = Evening(4, 99, 99); int by = m.Current, to = (by + 1) % 4;
+            Assert.IsEmpty(m.S.pinched);
+            m.P(by).items.Add(Item.Crab);
+            m.Use(by, Item.Crab, to);
+            Assert.IsFalse(m.P(by).items.Contains(Item.Crab));
+            Assert.IsFalse(m.Night());
+            CollectionAssert.AreEqual(new[] { to }, m.S.pinched);
+            CollectionAssert.DoesNotContain(m.S.order, to);
+            Assert.IsFalse(m.Night());
+            Assert.IsEmpty(m.S.pinched);
+            CollectionAssert.Contains(m.S.order, to);
         }
 
         [TestCase(1, PactEnd.Betrayed)]

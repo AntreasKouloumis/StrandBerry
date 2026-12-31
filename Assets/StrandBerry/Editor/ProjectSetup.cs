@@ -16,9 +16,9 @@ namespace StrandBerry
     public static class ProjectSetup
     {
         const string ScenePath = "Assets/StrandBerry/Scenes/Game.unity", Apk = "Builds/StrandBerry.apk", Id = "com.strandberry.game",
-            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.15";
+            Icons = "Assets/StrandBerry/Icons/", Version = "0.1.17";
         const string PanelPath = "Assets/StrandBerry/Resources/StrandBerry/Panel.asset", ThemePath = "Assets/StrandBerry/Resources/StrandBerry/Theme.tss";
-        const int VersionCode = 16;
+        const int VersionCode = 18;
 
         static ProjectSetup()
         {
@@ -58,6 +58,7 @@ namespace StrandBerry
         {
             PlayerSettings.companyName = "StrandBerry";
             PlayerSettings.productName = "StrandBerry";
+            PlayerSettings.SplashScreen.show = false;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Id);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Id);
@@ -109,7 +110,7 @@ namespace StrandBerry
         [MenuItem("StrandBerry/Build APK Only")]
         static void BuildOnly() { Build(BuildOptions.ShowBuiltPlayer); }
 
-        /// <summary>Called by Controls/Build.ps1, which reads the exit code.</summary>
+        /// <summary>Called by LaunchWick, which reads the exit code.</summary>
         public static void BuildFromControls() { EditorApplication.Exit(Build(BuildOptions.None) ? 0 : 1); }
 
         static bool Build(BuildOptions options)

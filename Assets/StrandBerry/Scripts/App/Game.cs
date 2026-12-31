@@ -104,6 +104,7 @@ namespace StrandBerry
         /// <summary>Bots move at once. The next person gets the pass screen. An empty queue ends the lap.</summary>
         void NextTurn()
         {
+            if (S.pinched.Count > 0) { CrabPage(); return; }
             while (true)
             {
                 if (S.heard < S.today.shots.Count) { Bang(NextTurn); return; }

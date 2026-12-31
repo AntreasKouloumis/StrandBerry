@@ -93,5 +93,7 @@ namespace StrandBerry
         /// <summary>What the sea brought the current player this turn.</summary>
         public Item washed;
         public int heard;
+        /// <summary>Who misses this day because of a crab. Empty again once everybody has seen it.</summary>
+        public List<int> pinched = new List<int>();
     }
 }

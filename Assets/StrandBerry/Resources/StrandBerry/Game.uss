@@ -199,7 +199,10 @@
 .stream { position: absolute; left: 47%; width: 6%; top: 0; bottom: 11%; background-color: #35b4e6; border-radius: 12px; }
 .crate { flex-grow: 1; flex-basis: 0; min-height: 120px; margin-bottom: 8px; background-color: #5c9fb8; }
 .crate > .top { background-color: #8fd0e6; }
-.crateArt { width: 150px; height: 150px; flex-shrink: 1; }
+/* The wall of the ship behind the crates: wide boards with a dark gap below each. */
+.hull { left: 0; right: 0; }
+.board { flex-grow: 1; border-bottom-width: 5px; border-bottom-color: #673c22; }
+.crateArt { width: 164px; height: 164px; flex-shrink: 1; }
 .crateItem { position: absolute; width: 130px; height: 130px; }
 
 /* The bucket has a mark for each amount. The one the water has reached lights up. */
@@ -419,3 +422,18 @@
 .photoDish { width: 140px; height: 120px; }
 .paper .crown { top: -9%; }
 .hero { border-top-width: 3px; border-top-color: #2a251d; margin-bottom: 4px; }
+
+/* The morning after a crab: the fruit under its blanket with the crab on top. */
+.beds { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: auto; }
+.bed { width: 260px; height: 290px; align-items: center; }
+.pillow { position: absolute; left: 18px; right: 18px; top: 36px; height: 170px; border-radius: 40px; background-color: #ffffff; }
+.sleeper { width: 192px; height: 214px; }
+.blanket { position: absolute; left: 0; right: 0; bottom: 0; height: 142px; border-radius: 28px; background-color: #3f9fd8; }
+.sheetEdge { position: absolute; left: -6px; right: -6px; bottom: 116px; height: 34px; border-radius: 17px; background-color: #e4f4fb; }
+.pincher { position: absolute; left: 75px; bottom: 12px; width: 110px; height: 110px; }
+.bedsMany > .bed { width: 130px; height: 145px; margin: 6px; }
+.bedsMany .pillow { left: 9px; right: 9px; top: 18px; height: 85px; border-radius: 20px; }
+.bedsMany .sleeper { width: 96px; height: 107px; }
+.bedsMany .blanket { height: 71px; border-radius: 14px; }
+.bedsMany .sheetEdge { left: -3px; right: -3px; bottom: 58px; height: 17px; border-radius: 8px; }
+.bedsMany .pincher { left: 35px; bottom: 4px; width: 60px; height: 60px; }

@@ -4,12 +4,12 @@
 
 A pass-the-phone party game for 2 to 8 players. Shipwrecked fruits gather food, water and wood, and build a raft. When something runs out, everyone chooses in secret: share and go hungry, or betray somebody, who becomes dinner. English and Greek.
 
-Made for Unity 6000.3.9f1. Version 0.1.15.
+Made for Unity 6000.3.9f1. Version 0.1.17.
 
 ## Play it
 
 - On the computer: open the project in Unity, set the Game view to a portrait size such as 1080x2280, and press Play.
-- On an Android phone: connect it with USB debugging switched on and run `Controls/Build APK.bat`. The file is saved as `Builds/StrandBerry.apk`, also when no phone is connected. Unity must be closed or have another project open.
+- On an Android phone: connect it with USB debugging switched on and choose StrandBerry > Build and Run on Phone in Unity. StrandBerry > Build APK Only saves `Builds/StrandBerry.apk` without a phone.
 
 ## Change things
 
