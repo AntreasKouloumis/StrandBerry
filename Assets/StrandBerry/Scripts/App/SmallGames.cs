@@ -33,7 +33,7 @@ namespace StrandBerry
 
         void FishGame()
         {
-            var sea = SmallGame(Sea, true, FishGame, T("fishTap"), T("fishHelp"), "fish");
+            var sea = SmallGame(Sea, true, FishGame, T("fishTap"), T("fishHelp", match.Fishes[0], match.Fishes[1], match.Fishes[2]), "fish");
             // front is how far before the mouth a tap still catches the fish, and tail how much of the half behind the middle holds.
             float[] front = { 30, 30, 38 }, tail = { 1f, .8f, .25f };
             // core is the part of a fish, up and down from its middle, that the hook holds. rest is the longest time without this fish. lane is the height at which it mostly swims.
@@ -138,7 +138,7 @@ namespace StrandBerry
             const int top = Balance.Marks;
             const float Brim = 1.05f;      // The water stands a little above the edge before it runs over.
             int rain = S.rain;
-            var space = SmallGame(new[] { 0xffe3a6, 0xcdeef8, 0x9fd6ea, 0x6fb4d2 }[rain], false, WaterGame, T("rain" + rain), T("waterHelp", Balance.Water(top, rain), Balance.Water(1, rain)), "water");
+            var space = SmallGame(new[] { 0xffe3a6, 0xcdeef8, 0x9fd6ea, 0x6fb4d2 }[rain], false, WaterGame, T("rain" + rain), T("waterHelp", match.Water(top), match.Water(1)), "water");
             RainDrops(space, rain * 14);
             // The water is between the inside of the bucket and the wood in front of it.
             var pail = space.Box("bucket");
@@ -152,7 +152,7 @@ namespace StrandBerry
                 var m = bucket.Box("mark" + (k == top ? " markTop" : ""));
                 m.style.bottom = Length.Percent(Balance.Mark(k - 1) * 100);
                 m.style.height = Length.Percent((Balance.Mark(k) - Balance.Mark(k - 1)) * 100);
-                m.Text(Balance.Water(k, rain).ToString(), "big markNumber");
+                m.Text(match.Water(k).ToString(), "big markNumber");
                 marks.Add(m);
             }
             pail.Picture("bucket_front", "fill stretched");

@@ -168,8 +168,8 @@ namespace StrandBerry
             var h = S.haul;
             if (!hide) sounds.Play(h.job == Job.Fish && h.n > 0 ? "giveFood" : h.job == Job.Water && h.n > 0 ? "giveWater" : h.job == Job.Wood && h.n > 0 ? "giveWood" : "good");
             match.Bank(hide);
-            // Thieves and guards stay at the raft until the night, so they do not trade. Both turns end alike, and nobody can tell them apart.
-            if (h.job == Job.Steal || h.job == Job.Guard) { EndTurn(); return; }
+            // Thieves and watchers stay at the raft until the night, so they do not trade. Both turns end alike, and nobody can tell them apart.
+            if (h.job == Job.Steal || h.job == Job.Watch) { EndTurn(); return; }
             if (match.P(match.Current).alive) Go(Step.Trade); else Perished(match.Current);
         }
 

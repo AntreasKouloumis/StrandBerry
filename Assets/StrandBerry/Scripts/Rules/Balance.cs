@@ -10,29 +10,35 @@ namespace StrandBerry
         /// <summary>Food in the camp at the start, and the same for water, by the number of players from 2 to 8. It lasts for about 2 days, so nobody has to die before the game has begun. Simulated games gave every size about the same chance to get home.</summary>
         static readonly int[] start = { 4, 6, 8, 9, 10, 12, 13 };
         public static int Start(int players) { return start[players - MinPlayers]; }
-        /// <summary>Logs that lie at the raft from the start. Two players have fewer turns to make up for a bad one, so they get a head start.</summary>
-        public static int StartWood(int players) { return players == MinPlayers ? 2 : 0; }
+        /// <summary>Logs that lie at the raft from the start. A small camp catches less and has fewer turns to make up for a bad one, so it gets a head start.</summary>
+        public static int StartWood(int players) { return players <= SmallCamp ? 4 : 0; }
         /// <summary>The raft cannot be stolen before this day.</summary>
         public const int StealFromDay = 3;
-        /// <summary>Hidden food, and as much hidden water, that each thief needs when few fruits are left.</summary>
+        /// <summary>Hidden food, and as much hidden water, that each raft thief needs for the trip.</summary>
         public const int Pack = 2;
         public const int StormMin = 5, StormMax = 7;
         /// <summary>Seconds for one turn. The first day has no timer.</summary>
         public const int TurnSeconds = 15, TimerFromDay = 2;
         /// <summary>One entry is picked at random: food from a fishing trip, and the rain of a normal day from 0 (dry) to 2.</summary>
-        public static readonly int[] Fish = { 1, 2, 3, 3, 3, 4 }, Rain = { 0, 1, 1, 1, 2, 2 };
-        /// <summary>The heaviest rain, on the day of the storm only. On another day a bucket of 5 would last a small camp for the whole game.</summary>
+        public static readonly int[] Fish = { 1, 2, 3, 3, 3, 4 }, Rain = { 0, 0, 1, 1, 1, 2 };
+        /// <summary>The heaviest rain, on the day of the storm only.</summary>
         public const int StormRain = 3;
         /// <summary>The most life jackets that the players can hold at the same time, so most of them always need the raft.</summary>
         public static int Jackets(int players) { return players < 6 ? 1 : 2; }
         /// <summary>The first extra log has a chance of 1 in 6 for a snake, the next one 1 in 5, and so on. Nobody can carry more than MostLogs.</summary>
         public const int SnakeOdds = 6, MostLogs = 5;
+        /// <summary>In a game that began with this many players or fewer, a trip brings 1 less, because each catch feeds fewer mouths.</summary>
+        public const int SmallCamp = 3;
+        static readonly int[] fishSizes = { 2, 3, 4 }, smallFishSizes = { 1, 2, 3 };
         /// <summary>Food for the small, middle and big fish in the fishing game. A touch at the edge or a miss brings a tiny one.</summary>
-        public static readonly int[] FishSizes = { 2, 3, 4 };
+        public static int[] FishSizes(int players) { return players <= SmallCamp ? smallFishSizes : fishSizes; }
         public const int TinyFish = 1;
-        /// <summary>The bucket has 4 marks. The rain of the day sets their water: 0 0 1 2 when dry, 0 1 2 3, 1 2 3 4, and 2 3 4 5 in heavy rain.</summary>
+        /// <summary>The bucket has 4 marks, and the rain of the day sets the water of each. Only the top mark brings the most, because it is the hardest to hit.</summary>
         public const int Marks = 4;
-        public static int Water(int mark, int rain) { return System.Math.Max(0, mark - 2 + rain); }
+        static readonly int[][] water = { new[] { 0, 0, 1, 2 }, new[] { 0, 1, 2, 3 }, new[] { 1, 2, 3, 4 }, new[] { 2, 3, 3, 4 } }, smallWater = { new[] { 0, 0, 1, 2 }, new[] { 0, 1, 2, 3 }, new[] { 1, 2, 2, 3 }, new[] { 2, 2, 2, 3 } };
+        public static int Water(int mark, int rain, int players) { return (players <= SmallCamp ? smallWater : water)[rain][mark - 1]; }
+        /// <summary>Only a haul of this size or more leaves something to hide.</summary>
+        public const int HideFrom = 2;
         /// <summary>Height of the top mark as a part of the bucket. The marks below share the rest.</summary>
         const float TopMark = .08f;
         /// <summary>Upper edge of a mark, from 0 to 1.</summary>

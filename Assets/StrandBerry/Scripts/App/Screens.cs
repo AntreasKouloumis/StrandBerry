@@ -154,7 +154,7 @@ namespace StrandBerry
             if (turn)
             {
                 Hud(p);
-                p.Text(match.LastDay ? T("lastDay") : T("rainToday", T("rain" + S.rain), Balance.Water(1, S.rain), Balance.Water(Balance.Marks, S.rain)), "b");
+                p.Text(match.LastDay ? T("lastDay") : T("rainToday", T("rain" + S.rain), match.Water(1), match.Water(Balance.Marks)), "b");
             }
             var disc = p.Box("disc");
             disc.Picture(Face(i, "ok"), "discFruit").Pop();
@@ -265,35 +265,25 @@ namespace StrandBerry
                 b.Text(camp, need > 0 ? "big jobCamp middle" + (have < need && job != Job.Wood ? " low" : "") : "b jobInfo middle");
                 b.Text(info, "jobInfo middle");
             }
-            Do(Job.Fish, "icon_fish", T("fish"), T("fishInfo"), T("campHas", S.food, n), "fillFood", S.food, n);
-            Do(Job.Water, "icon_water", T("waterJob"), T("waterInfo", T("rain" + S.rain), Balance.Water(1, S.rain), Balance.Water(Balance.Marks, S.rain)), T("campHas", S.water, n), "fillWater", S.water, n);
+            Do(Job.Fish, "icon_fish", T("fish"), T("fishInfo", match.Fishes[2]), T("campHas", S.food, n), "fillFood", S.food, n);
+            Do(Job.Water, "icon_water", T("waterJob"), T("waterInfo", T("rain" + S.rain), match.Water(1), match.Water(Balance.Marks)), T("campHas", S.water, n), "fillWater", S.water, n);
             Do(Job.Wood, "icon_wood", T("wood"), T("woodInfo", Balance.SeatWood - S.wood % Balance.SeatWood), T("seatsHas", Mathf.Min(match.Seats, n), n), "fillWood", S.wood, n * Balance.SeatWood);
             Do(Job.Wreck, "icon_wreck", T("wreck"), T("wreckInfo"), T("wreckHas"), "", 0, 0);
-            if (match.CanGuard)
+            if (!match.RaftTempts) return;
+            // Two small buttons: take the raft, or spend the day next to it. The second one turns bright when enough fruits have packed for the trip.
+            bool packed = match.Suspicious(i);
+            var pair = p.Box("row duo raftPair");
+            void Half(Job job, string colour, string sound, string name, string info, bool on)
             {
-                // A lone thief can sail off here, so the others can stand guard. The button turns bright when somebody else has packed for the trip.
-                bool packed = match.Suspicious(i);
-                var pair = p.Box("row duo raftPair");
-                Button Half(Job job, string colour, string sound, string name, string info, bool on)
-                {
-                    var b = pair.Button(colour + " choice", () => { match.Start(job); sounds.Play(sound); Go(Step.Play); });
-                    b.Text(name, "big wideName middle"); b.Text(info, "wideInfo middle");
-                    b.SetEnabled(on);
-                    return b;
-                }
-                p.AddToClassList("crowded");
-                Half(Job.Steal, "dark", "sly", T("steal"), T("stealPact" + Mathf.Min(match.Seats, 2), match.Seats, Balance.Pack), match.CanSteal);
-                var guard = Half(Job.Guard, packed ? "go" : "dark", "pick", T("guard"), T(packed ? "guardNow" : "guardInfo"), true);
-                if (packed) guard.Q(className: "wideInfo").Pulse();
+                var b = pair.Button(colour + " choice", () => { match.Start(job); sounds.Play(sound); Go(Step.Play); });
+                b.Text(name, "big wideName middle");
+                var line = b.Text(info, "wideInfo middle");
+                if (colour == "go") line.Pulse();
+                b.SetEnabled(on);
             }
-            else if (match.RaftTempts)
-            {
-                var b = p.Button("dark wide", () => { match.Start(Job.Steal); sounds.Play("sly"); Go(Step.Play); });
-                b.Picture("icon_steal", "wideIcon");
-                var t = b.Box("grow");
-                t.Text(T("steal"), "big wideName"); t.Text(T("stealInfo", match.Seats), "wideInfo");
-                b.SetEnabled(match.CanSteal);
-            }
+            p.AddToClassList("crowded");
+            Half(Job.Steal, "dark", "sly", T("steal"), T("stealPact" + Mathf.Min(match.Seats, 2), match.Seats, Balance.Pack), match.CanSteal);
+            Half(Job.Watch, packed ? "go" : "dark", "pick", T("watch"), T(packed ? "watchNow" : "watchInfo"), true);
         }
 
         /// <summary>One line with a reason to trade. It is true, and it never says who has the thing.</summary>
@@ -433,11 +423,11 @@ namespace StrandBerry
             if (note != null && h.job != Job.Wreck) got.Text(note, "say b middle");
             void Words(string head, string info) { got.Text(head, "big h1 middle"); got.Text(info, "info middle"); }
             var row = p.Box("row duo");
-            if (h.job == Job.Steal || h.job == Job.Guard)
+            if (h.job == Job.Steal || h.job == Job.Watch)
             {
                 Pics("icon_steal", 1);
-                if (h.job == Job.Guard) Words(T("guardRaft"), T("guardWait"));
-                else Words(T("waitRaft"), T(match.Few ? "waitPact" : "waitInfo", match.Seats));
+                if (h.job == Job.Watch) Words(T("watchRaft"), T("watchWait"));
+                else Words(T("waitRaft"), T("waitPact", match.Seats));
                 row.Button("dark choice", () => { match.Cancel(); Go(Step.Pick); }, T("goBack"));
                 row.Button("go choice", () => Bank(false), T("doIt"));
             }
@@ -460,7 +450,7 @@ namespace StrandBerry
                 bool fish = h.job == Job.Fish;
                 Pics(fish ? "icon_fish" : "icon_water", h.n);
                 Words(T(fish ? "gotFood" : "gotWater", h.n), T("gotInfo"));
-                if (h.n > 0) row.Button("dark choice", () => { sounds.Play("sly"); Bank(true); }, T("hide", h.n - 1));
+                if (match.CanHide) row.Button("dark choice", () => { sounds.Play("sly"); Bank(true); }, T("hide", h.n - 1));
                 row.Button("go choice", () => Bank(false), h.n == 0 ? T("next") : h.n == 1 ? T("giveIt") : T("giveAll", h.n));
             }
         }
@@ -644,7 +634,8 @@ namespace StrandBerry
                 Tell(r, sound);
             }
             foreach (var x in t.shots) Row(x.pan ? "icon_pan" : "icon_gun", T(x.pan ? "r.shotPan" : "r.shot", Who(x.by), Texts.Whom(Fruit(x.to))), null, true);
-            if (t.guard.Count > 0) Row("icon_steal", t.caught ? T("r.guardGot", Names(t.guard), Names(t.steal), t.seizedFood, t.seizedWater) : T("r.guard", Names(t.guard)), t.caught ? "alarm" : "good", t.caught);
+            if (t.stolen) Row("icon_steal", T("r.stolen" + Mathf.Min(t.steal.Count, 2), Names(t.steal), t.needed), "sail", true);
+            if (t.watch.Count > 0) Row("icon_steal", t.caught ? T("r.watchGot", Names(t.watch), Names(t.steal), t.seizedFood, t.seizedWater) : T("r.watch", Names(t.watch)), t.caught ? "alarm" : "good", t.caught);
             else if (t.caught) Row("icon_steal", T(t.steal.Count < t.needed ? "r.few" : "r.many", Names(t.steal), t.needed), "alarm", true);
             var dead = t.bitten.Where(i => match.P(i).fate == Fate.Snake).ToList(); var hurt = t.bitten.Where(i => match.P(i).alive).ToList();
             if (dead.Count > 0) Row("icon_snake", T("r.snakeDead", Names(dead)), "hiss", true);

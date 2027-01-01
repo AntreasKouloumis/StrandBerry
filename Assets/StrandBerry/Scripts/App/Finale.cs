@@ -17,11 +17,13 @@ namespace StrandBerry
             var all = Enumerable.Range(0, count).ToList();
             var home = all.Where(i => match.P(i).gone).ToList();
             var swam = home.Where(i => match.P(i).fate == Fate.Floated).ToList();
-            var crew = home.Except(swam).ToList();
+            bool stolen = S.outcome == Outcome.Stolen;
+            var thieves = home.Where(i => match.P(i).fate == Fate.Stole && !(stolen && S.today.steal.Contains(i))).ToList();      // They left on an earlier night.
+            var crew = home.Except(swam).Except(thieves).ToList();
             // Whoever pushed and did not get home fell into the sea.
             var fell = all.Except(home).Where(i => S.secrets.Any(x => x.who == i && x.deed == StrandBerry.Deed.Pushed)).ToList();
             var beach = all.Except(home).Except(fell).ToList();
-            bool stormy = S.outcome == Outcome.Storm || S.outcome == Outcome.Nobody, stolen = S.outcome == Outcome.Stolen, empty = crew.Count == 0;
+            bool stormy = S.outcome == Outcome.Storm || S.outcome == Outcome.Nobody, empty = crew.Count == 0;
             int logs = Mathf.Max(S.wood, crew.Count * Balance.SeatWood);
             // An unfinished raft always breaks. A finished one without a crew breaks or drifts off, the same way each time the page is built.
             bool raft = logs > 0, breaks = raft && empty && (S.wood < Balance.SeatWood || (S.wood + S.day) % 2 == 0);
@@ -35,7 +37,7 @@ namespace StrandBerry
             float top = safeTop + SkyTop + Mathf.Max(0, lastFit.y / panel.scale - 711) * .45f;
             var air = view.Box("at");
             air.style.left = 0; air.style.top = 0; air.style.width = 400; air.style.height = top + 2; air.style.backgroundColor = Hex(sky);
-            var isle = new Island(mode, logs, crew.Select(i => (Fruit(i), stolen ? "sly" : "ok")).ToList(), beach.Select(Remains).ToList());
+            var isle = new Island(mode, logs, crew.Select(i => (Fruit(i), Mood(i))).ToList(), beach.Select(Remains).ToList());
             isle.style.position = Position.Absolute; isle.style.left = Shift; isle.style.top = top;
             isle.style.transformOrigin = new TransformOrigin(0, 0); isle.style.scale = new Scale(new Vector2(Zoom, Zoom));
             view.Add(isle);
@@ -72,8 +74,10 @@ namespace StrandBerry
             var foot = p.Box("end");
             void Line(string words) { foot.Text(words, "b middle finaleText"); }
             if (fell.Count > 0) Line(T("p.fell", Names(fell)));
-            if (home.Count > 0 && !stolen && home.Count < count) Line(T("p.sails", Names(home)));
-            if (stolen) Line(T("end.Thieves", Names(home)));
+            var away = home.Except(thieves).ToList();
+            if (stolen) Line(T("end.Stolen", Names(away)));
+            else if (away.Count > 0 && home.Count < count) Line(T("p.sails", Names(away)));
+            if (thieves.Count > 0) Line(T("end.Thieves", Names(thieves)));
             var left = beach.Where(i => match.P(i).fate == Fate.Left).ToList();
             if (left.Count > 0) Line(T("p.left", Names(left)));
             if (home.Count == 0) foot.Text(T("islandWins"), "big h1 middle finaleText");

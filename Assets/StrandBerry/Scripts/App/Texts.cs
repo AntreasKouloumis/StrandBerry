@@ -88,9 +88,9 @@ namespace StrandBerry
             { "snakeKillsInfo", new[] { "Hungry and bitten is too much for one fruit.", "Πείνα και δάγκωμα μαζί δεν αντέχονται." } },
             // A turn
             { "what", new[] { "What do you do today, {0}?", "Τι κάνεις σήμερα, {0};" } },
-            { "fish", new[] { "Fish", "Ψάρεμα" } }, { "fishInfo", new[] { "1 to 4 food", "1 έως 4 φαγητό" } }, { "waterJob", new[] { "Water", "Νερό" } }, { "waterInfo", new[] { "{0}: {1} to {2}", "{0}: {1} έως {2}" } },
+            { "fish", new[] { "Fish", "Ψάρεμα" } }, { "fishInfo", new[] { "1 to {0} food", "1 έως {0} φαγητό" } }, { "waterJob", new[] { "Water", "Νερό" } }, { "waterInfo", new[] { "{0}: {1} to {2}", "{0}: {1} έως {2}" } },
             { "wood", new[] { "Wood", "Ξύλα" } }, { "woodInfo", new[] { "Next seat needs {0}", "Επόμενη θέση: {0}" } }, { "wreck", new[] { "Wreck", "Ναυάγιο" } }, { "wreckInfo", new[] { "Break 1 of 3 open", "Σπάσε 1 από 3" } },
-            { "steal", new[] { "Steal the raft", "Κλέψε τη σχεδία" } }, { "stealInfo", new[] { "Works if exactly {0} of you try it tonight", "Πετυχαίνει αν το κάνετε ακριβώς {0} απόψε" } },
+            { "steal", new[] { "Steal the raft", "Κλέψε τη σχεδία" } },
             { "bag", new[] { "Your secret bag", "Η κρυφή σου τσάντα" } },
             { "hiddenFood", new[] { "{0} hidden food", "{0} κρυφό φαγητό" } }, { "hiddenWater", new[] { "{0} hidden water", "{0} κρυφό νερό" } },
             { "give", new[] { "Give 1", "Δώσε 1" } }, { "use", new[] { "Use", "Χρήση" } }, { "aim", new[] { "Aim", "Στόχος" } },
@@ -117,7 +117,7 @@ namespace StrandBerry
 
             // The small games
             { "fishTap", new[] { "Tap a fish!", "Πιάσε ένα ψάρι!" } },
-            { "fishHelp", new[] { "One try. Tap it or right in front of it. Small 2, middle 3, big 4. A miss brings 1.", "Μία προσπάθεια. Πάτα πάνω του ή λίγο μπροστά. Μικρό 2, μεσαίο 3, μεγάλο 4. Αν αστοχήσεις, 1." } },
+            { "fishHelp", new[] { "One try. Tap it or right in front of it. Small {0}, middle {1}, big {2}. A miss brings 1.", "Μία προσπάθεια. Πάτα πάνω του ή λίγο μπροστά. Μικρό {0}, μεσαίο {1}, μεγάλο {2}. Αν αστοχήσεις, 1." } },
             { "fish0", new[] { "A small one.", "Ένα μικρό." } },
             { "fish1", new[] { "A good one.", "Ένα καλό." } },
             { "fish2", new[] { "The big one!", "Το μεγάλο!" } },
@@ -163,7 +163,7 @@ namespace StrandBerry
             { "did.Gun", new[] { "{0} bag is yours: {1}.", "Η τσάντα {0} είναι δική σου: {1}." } }, { "did.GunPan", new[] { "The bullet bounced off a frying pan.", "Η σφαίρα χτύπησε σε τηγάνι." } },
 
             // Results of a job
-            { "waitRaft", new[] { "You wait by the raft", "Περιμένεις δίπλα στη σχεδία" } }, { "waitInfo", new[] { "Thieves needed tonight: exactly {0}. Otherwise the camp learns your name.", "Κλέφτες που χρειάζονται απόψε: ακριβώς {0}. Αλλιώς όλοι μαθαίνουν το όνομά σου." } },
+            { "waitRaft", new[] { "You wait by the raft", "Περιμένεις δίπλα στη σχεδία" } },
             { "goBack", new[] { "Go back", "Άλλαξα γνώμη" } }, { "doIt", new[] { "Do it", "Το κάνω" } }, { "toBag", new[] { "Put it in your bag", "Στην τσάντα" } },
             { "bite", new[] { "Snake bite", "Σε δάγκωσε φίδι" } }, { "biteInfo", new[] { "You keep only 1 wood and miss tomorrow. If you go hungry before you are well, you die.", "Κρατάς μόνο 1 ξύλο και χάνεις την αυριανή μέρα. Αν πεινάσεις πριν γίνεις καλά, πεθαίνεις." } }, { "limp", new[] { "Limp back", "Γύρνα κουτσαίνοντας" } },
             { "logs1", new[] { "{0} log", "{0} ξύλο" } }, { "logs2", new[] { "{0} logs", "{0} ξύλα" } }, { "logRisk", new[] { "Go deeper? 1 in {0} for a snake.", "Πιο βαθιά; Φίδι: 1 στις {0}." } }, { "logFull", new[] { "5 logs. That is all you can carry.", "5 ξύλα. Δεν σηκώνεις άλλο." } },
@@ -245,10 +245,11 @@ namespace StrandBerry
             { "p.sails", new[] { "On the raft: {0}", "Στη σχεδία: {0}" } },
             { "p.fell", new[] { "Pushed too hard and fell into the sea: {0}.", "Έσπρωξαν και έπεσαν στη θάλασσα: {0}." } }, { "p.left", new[] { "Stays on the beach: {0}.", "Μένει στην παραλία: {0}." } },
             { "stealPact1", new[] { "1 thief with {1} hidden food and {1} hidden water", "1 κλέφτης με {1} κρυφό φαγητό και {1} νερό" } }, { "stealPact2", new[] { "{0} thieves, each with {1} hidden food and {1} water", "{0} κλέφτες, καθένας με {1} φαγητό και {1} νερό" } },
-            { "guard", new[] { "Guard the raft", "Φύλα τη σχεδία" } }, { "guardInfo", new[] { "No job today, but no thief gets away", "Χωρίς δουλειά, αλλά κανείς δεν κλέβει" } }, { "guardNow", new[] { "Somebody has packed enough to sail off!", "Κάποιος έχει μαζέψει αρκετά για να φύγει!" } },
-            { "guardRaft", new[] { "You guard the raft", "Φυλάς τη σχεδία" } }, { "guardWait", new[] { "You bring nothing today. Any thief tonight is caught, and the camp gets the hidden food and water.", "Σήμερα δεν φέρνεις τίποτα. Όποιος πάει να κλέψει πιάνεται, και η κατασκήνωση παίρνει το κρυφό φαγητό και νερό." } },
-            { "waitPact", new[] { "Thieves needed tonight: exactly {0}. If somebody stands guard, you lose all your hidden food and water.", "Κλέφτες που χρειάζονται απόψε: ακριβώς {0}. Αν φυλάει κάποιος, χάνεις όλο το κρυφό φαγητό και νερό." } },
-            { "r.guard", new[] { "Guarded the raft: {0}. No thief came.", "Φύλαξε τη σχεδία: {0}. Δεν ήρθε κλέφτης." } }, { "r.guardGot", new[] { "On guard: {0}. Caught stealing the raft: {1}. The camp takes {2} food and {3} water.", "Σκοπιά: {0}. Πιάστηκε να κλέβει τη σχεδία: {1}. Η κατασκήνωση παίρνει {2} φαγητό και {3} νερό." } },
+            { "watch", new[] { "Watch the raft", "Φύλα τη σχεδία" } }, { "watchInfo", new[] { "No job today, but no thief gets away", "Χωρίς δουλειά, αλλά κανείς δεν κλέβει" } }, { "watchNow", new[] { "Somebody has packed enough to sail off!", "Κάποιος έχει μαζέψει αρκετά για να φύγει!" } },
+            { "watchRaft", new[] { "You watch the raft", "Φυλάς τη σχεδία" } }, { "watchWait", new[] { "You bring nothing today. Any thief tonight is caught, and the camp gets the hidden food and water.", "Σήμερα δεν φέρνεις τίποτα. Όποιος πάει να κλέψει πιάνεται, και η κατασκήνωση παίρνει το κρυφό φαγητό και νερό." } },
+            { "r.stolen1", new[] { "{0} sailed off with the raft! Build a new one.", "Έφυγε με τη σχεδία: {0}! Φτιάξτε καινούρια." } }, { "r.stolen2", new[] { "{0} sailed off with the raft and its {1} seats! Build a new one.", "Έφυγαν με τη σχεδία και τις {1} θέσεις της: {0}! Φτιάξτε καινούρια." } },
+            { "waitPact", new[] { "Thieves needed tonight: exactly {0}. If somebody watches the raft, you lose all your hidden food and water.", "Κλέφτες που χρειάζονται απόψε: ακριβώς {0}. Αν φυλάει κάποιος, χάνεις όλο το κρυφό φαγητό και νερό." } },
+            { "r.watch", new[] { "Watched the raft: {0}. No thief came.", "Φύλαξε τη σχεδία: {0}. Δεν ήρθε κλέφτης." } }, { "r.watchGot", new[] { "On watch: {0}. Caught stealing the raft: {1}. The camp takes {2} food and {3} water.", "Σκοπιά: {0}. Πιάστηκε να κλέβει τη σχεδία: {1}. Η κατασκήνωση παίρνει {2} φαγητό και {3} νερό." } },
             { "botsFew", new[] { "Practice with bots needs 4 fruits", "Η εξάσκηση θέλει 4 φρούτα" } },
             { "f.Snake", new[] { "Did not survive a snake bite.", "Δεν άντεξε το δάγκωμα του φιδιού." } },
             { "f.Starved", new[] { "Died of hunger.", "Πέθανε από την πείνα." } },
@@ -298,7 +299,7 @@ namespace StrandBerry
             { "madeIt2", new[] { "{0} made it out!", "Σώθηκαν {0}!" } },
             { "winWhy", new[] { "{0} wears the crown. Brought to the camp: {1}.", "Το στέμμα: {0}. Έφερε στην κατασκήνωση: {1}." } },
             { "swam", new[] { "Swam home in a life jacket: {0}", "Κολύμπησαν με σωσίβιο: {0}" } },
-            { "end.NoRaft", new[] { "Nobody built a raft", "Δεν έγινε ποτέ σχεδία" } }, { "end.Broke", new[] { "The storm broke the raft", "Η μπόρα διέλυσε τη σχεδία" } }, { "end.Empty", new[] { "The raft left without you", "Η σχεδία έφυγε μόνη της" } }, { "end.Thieves", new[] { "Stole the raft: {0}.", "Έκλεψαν τη σχεδία: {0}." } },
+            { "end.NoRaft", new[] { "Nobody built a raft", "Δεν έγινε ποτέ σχεδία" } }, { "end.Broke", new[] { "The storm broke the raft", "Η μπόρα διέλυσε τη σχεδία" } }, { "end.Empty", new[] { "The raft left without you", "Η σχεδία έφυγε μόνη της" } }, { "end.Stolen", new[] { "Most of you stole the raft: {0}.", "Οι περισσότεροι έκλεψαν τη σχεδία: {0}." } }, { "end.Thieves", new[] { "Left earlier on a stolen raft: {0}.", "Έφυγαν πριν με κλεμμένη σχεδία: {0}." } },
             { "menu", new[] { "Menu", "Μενού" } }, { "carryOn", new[] { "Keep playing", "Συνέχεια" } }, { "restart", new[] { "Restart", "Από την αρχή" } }, { "quitInfo", new[] { "An ended game waits on the start page.", "Το παιχνίδι σε περιμένει στην αρχική σελίδα." } },
             // The newspaper at the end
             { "n.name", new[] { "The Island Times", "Τα Νέα του Νησιού" } }, { "n.no", new[] { "Special edition", "Έκτακτη έκδοση" } }, { "n.price", new[] { "Price: 1 coconut", "Τιμή: 1 καρύδα" } },
@@ -341,12 +342,12 @@ namespace StrandBerry
         public static readonly (string[] art, string[] title, string[] line)[] Rules =
         {
             (new[] { "icon_fish", "icon_water", "icon_wood", "icon_wreck" }, new[] { "One secret job", "Μία κρυφή δουλειά" }, new[] { "Find 1 thing, then pick 1 job a day.", "Βρες 1 πράγμα, μετά διάλεξε 1 δουλειά." }),
-            (new[] { "icon_fish", "+", "icon_water" }, new[] { "Eat every night", "Κάθε νύχτα" }, new[] { "1 of each. You may hide 1 for yourself.", "1 από το καθένα. Μπορείς να κρύψεις 1." }),
+            (new[] { "icon_fish", "+", "icon_water" }, new[] { "Eat every night", "Κάθε νύχτα" }, new[] { "1 of each. From a catch of 2 you may hide 1.", "1 από το καθένα. Από 2 και πάνω, κρύβεις 1." }),
             (new[] { "fruit_0_ok", "?", "fruit_5_sly" }, new[] { "Too little? Choose!", "Δεν φτάνουν;" }, new[] { "Share: all go hungry. Betray: one is dinner. Too many betray: all spills.", "Μοιράζεσαι: πεινάτε όλοι. Προδίδεις: ένας βραδινό. Πολλοί προδότες: χύνονται όλα." }),
             (new[] { "fruit_1_hungry", "+", "icon_snake" }, new[] { "Hungry is deadly", "Η πείνα σκοτώνει" }, new[] { "2 hungry nights in a row kill. So do hunger and a snake bite.", "2 νύχτες πείνας στη σειρά σκοτώνουν. Το ίδιο πείνα και φίδι μαζί." }),
             (new[] { "7", "icon_wood", "=", "icon_steal" }, new[] { "Build the raft", "Φτιάξτε σχεδία" }, new[] { "A seat, food and water for all: sail home!", "Θέση, φαγητό και νερό για όλους: σπίτι!" }),
             (new[] { "icon_storm", "5", "6", "7" }, new[] { "Storm on day 5 to 7", "Μπόρα: μέρα 5 ως 7" }, new[] { "The raft leaves with whoever fits.", "Η σχεδία φεύγει με όσους χωράνε." }),
-            (new[] { "fruit_1_sly", "=", "icon_steal" }, new[] { "Steal the raft", "Κλέψε τη σχεδία" }, new[] { "From day 3. Exactly 1 thief for each seat.", "Από τη μέρα 3. Ένας κλέφτης για κάθε θέση." }),
+            (new[] { "fruit_1_sly", "=", "icon_steal" }, new[] { "Steal the raft", "Κλέψε τη σχεδία" }, new[] { "From day 3. 1 thief per seat, if nobody watches.", "Από τη μέρα 3. Ένας κλέφτης ανά θέση, αν δεν φυλάει κανείς." }),
             (new[] { "box", "?", "box" }, new[] { "Trade boxes", "Ανταλλαγή" }, new[] { "Once a turn. You may lie about yours.", "Μία σε κάθε σειρά. Μπορείς να πεις ψέματα." })
         };
     }

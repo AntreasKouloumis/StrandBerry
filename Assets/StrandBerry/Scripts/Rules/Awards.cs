@@ -50,11 +50,11 @@ namespace StrandBerry
 
         public static int Brought(Player p) { return p.gaveFood + p.gaveWater + p.gaveWood; }
 
-        /// <summary>The fruit that got home and brought the camp the most. -1 when nobody got home.</summary>
+        /// <summary>The fruit that got home and brought the camp the most. Raft thieves come last. -1 when nobody got home.</summary>
         public static int Winner(State s)
         {
             var home = Enumerable.Range(0, s.players.Count).Where(i => s.players[i].gone).ToList();
-            return home.Count == 0 ? -1 : home.OrderByDescending(i => Brought(s.players[i])).First();
+            return home.Count == 0 ? -1 : home.OrderBy(i => s.players[i].fate == Fate.Stole).ThenByDescending(i => Brought(s.players[i])).First();
         }
     }
 }

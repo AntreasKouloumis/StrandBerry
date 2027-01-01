@@ -41,8 +41,7 @@ namespace StrandBerry
             if (won)
             {
                 p.Text(home.Count == 1 ? T("madeIt1", Name(home[0])) : T("madeIt2", home.Count), "big winnerWord").Pop(.2f);
-                string mood = S.outcome == Outcome.Stolen ? "sly" : "ok";
-                if (crew.Count > 0) p.Add(new Island(crew.Select(i => (Fruit(i), mood)).ToList(), crew.IndexOf(best)).Pop(.4f));
+                if (crew.Count > 0) p.Add(new Island(crew.Select(i => (Fruit(i), Mood(i))).ToList(), crew.IndexOf(best)).Pop(.4f));
                 if (swam.Count > 0)
                 {
                     var row = p.Box("haul");
@@ -67,6 +66,9 @@ namespace StrandBerry
             }
             p.Box("end").Button("go", Credits, T("next"));
         }
+
+        /// <summary>The face of a fruit that got home. Raft thieves are proud of it.</summary>
+        string Mood(int i) { return match.P(i).fate == Fate.Stole ? "sly" : "ok"; }
 
         /// <summary>What is left of a fruit: the fruit itself, or the dish it became.</summary>
         string Remains(int i)
@@ -195,9 +197,9 @@ namespace StrandBerry
                 n.Text(T("n.sub", S.day, count), "middle subline");
 
                 var photo = n.Box("photo lead");
-                bool stormy = S.outcome == Outcome.Storm || S.outcome == Outcome.Nobody, stolen = S.outcome == Outcome.Stolen;
+                bool stormy = S.outcome == Outcome.Storm || S.outcome == Outcome.Nobody;
                 var crew = home.Where(i => match.P(i).fate != Fate.Floated).ToList();
-                var isle = new Island(stormy ? "storm" : stolen ? "dusk" : "day", Mathf.Max(S.wood, crew.Count * Balance.SeatWood), crew.Select(i => (Fruit(i), stolen ? "sly" : "ok")).ToList(), all.Except(crew).Select(Remains).ToList());
+                var isle = new Island(stormy ? "storm" : S.outcome == Outcome.Stolen ? "dusk" : "day", Mathf.Max(S.wood, crew.Count * Balance.SeatWood), crew.Select(i => (Fruit(i), Mood(i))).ToList(), all.Except(crew).Select(Remains).ToList());
                 isle.AddToClassList("leadIsle");
                 photo.Add(isle);
                 n.Text(T("n.photo"), "tiny caption");

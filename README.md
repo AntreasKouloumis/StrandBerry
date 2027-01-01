@@ -4,7 +4,7 @@
 
 A pass-the-phone party game for 2 to 8 players. Shipwrecked fruits gather food, water and wood, and build a raft. When something runs out, everyone chooses in secret: share and go hungry, or betray somebody, who becomes dinner. English and Greek.
 
-Made for Unity 6000.3.9f1. Version 0.1.17.
+Made for Unity 6000.3.9f1. Version 0.1.19.
 
 ## Play it
 

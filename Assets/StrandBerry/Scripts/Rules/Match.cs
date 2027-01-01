@@ -39,15 +39,13 @@ namespace StrandBerry
         public bool Practice { get { return S.players.Any(p => p.bot); } }
         public List<int> Living { get { return Enumerable.Range(0, S.players.Count).Where(i => P(i).alive && !P(i).gone).ToList(); } }
         public int Seats { get { return S.wood / Balance.SeatWood; } }
-        /// <summary>The raft is big enough to tempt thieves. For 2 or 3 fruits one seat is enough, but then each thief needs rations for the trip.</summary>
-        public bool RaftTempts { get { int n = Living.Count; return S.day >= Balance.StealFromDay && Seats >= (Few ? 1 : Math.Max(2, (n + 1) / 2)) && Seats < n; } }
-        public bool CanSteal { get { return RaftTempts && (!Few || Packed(Current)); } }
+        /// <summary>A raft with at least one seat can be stolen, until everybody fits on it. It takes one thief for each seat to sail it.</summary>
+        public bool RaftTempts { get { return S.day >= Balance.StealFromDay && Seats >= 1 && Seats < Living.Count; } }
+        public bool CanSteal { get { return RaftTempts && Packed(Current); } }
         /// <summary>This fruit hides enough food and water to sail off without the camp.</summary>
         public bool Packed(int i) { return P(i).food >= Balance.Pack && P(i).water >= Balance.Pack; }
-        /// <summary>When few fruits are left, one guard at the raft stops every thief of the night. In a big camp one more thief is enough to spoil a theft.</summary>
-        public bool CanGuard { get { return RaftTempts && Few && Living.Count > 1; } }
-        /// <summary>Somebody other than this fruit could sail off tonight. The game says so, and never says who.</summary>
-        public bool Suspicious(int me) { return CanGuard && Living.Any(i => i != me && Packed(i)); }
+        /// <summary>Enough fruits have packed to sail the raft tonight, and not only this one. The game says so, and never says who.</summary>
+        public bool Suspicious(int me) { return RaftTempts && Living.Count(Packed) >= Seats && Living.Any(i => i != me && Packed(i)); }
         public List<int> Candidates { get { return Living.Where(i => !S.vote.safe.Contains(i)).ToList(); } }
         public bool HasBat(int i) { return P(i).alive && !P(i).gone && P(i).items.Contains(Item.Bat); }
 
@@ -130,7 +128,7 @@ namespace StrandBerry
         public void Start(Job job)
         {
             var h = S.haul = new Haul { job = job };
-            if (job == Job.Fish) h.n = Pick(Balance.Fish);
+            if (job == Job.Fish) h.n = Math.Min(Pick(Balance.Fish), Fishes[2]);
             if (job == Job.Water) Fill(2);
             if (job == Job.Wood) h.n = 1;
             if (job == Job.Wreck)
@@ -150,11 +148,17 @@ namespace StrandBerry
         /// <summary>Fishing: size is the number of the fish in Balance.FishSizes, or -1 for a miss. A miss and a touch at the edge still bring a tiny fish.</summary>
         public void Catch(int size, bool near = false)
         {
-            S.haul.n = near || size < 0 ? Balance.TinyFish : Balance.FishSizes[size];
+            S.haul.n = near || size < 0 ? Balance.TinyFish : Fishes[size];
         }
 
         /// <summary>Water: the mark that was reached, from 1 to 4. A spill leaves what the lowest mark brings.</summary>
-        public void Fill(int mark) { S.haul.n = Balance.Water(Math.Max(1, mark), S.rain); }
+        public void Fill(int mark) { S.haul.n = Water(Math.Max(1, mark)); }
+        /// <summary>Food for the small, middle and big fish.</summary>
+        public int[] Fishes { get { return Balance.FishSizes(S.players.Count); } }
+        /// <summary>What a mark on the bucket brings today.</summary>
+        public int Water(int mark) { return Balance.Water(mark, S.rain, S.players.Count); }
+        /// <summary>A very small haul cannot be split, so there is nothing to hide.</summary>
+        public bool CanHide { get { var h = S.haul; return (h.job == Job.Fish || h.job == Job.Water) && h.n >= Balance.HideFrom; } }
 
         /// <summary>Wreck: opens one crate and returns what was in the others.</summary>
         public List<Item> OpenCrate(int k)
@@ -163,7 +167,7 @@ namespace StrandBerry
             return h.crates.Where((x, at) => at != k).ToList();
         }
 
-        public void Cancel() { if (S.haul.job == Job.Steal || S.haul.job == Job.Guard) S.haul = new Haul(); }
+        public void Cancel() { if (S.haul.job == Job.Steal || S.haul.job == Job.Watch) S.haul = new Haul(); }
 
         public bool CanCarryMore { get { return S.haul.job == Job.Wood && !S.haul.bitten && S.haul.n < Balance.MostLogs; } }
 
@@ -183,11 +187,11 @@ namespace StrandBerry
         {
             int i = Current; var h = S.haul; var p = P(i); var t = S.today;
             if (h.job == Job.Steal) t.steal.Add(i);
-            else if (h.job == Job.Guard) t.guard.Add(i);
+            else if (h.job == Job.Watch) t.watch.Add(i);
             else if (h.job == Job.Wreck) { t.wreck++; p.wrecks++; Find(p, h.item); h.crates.Remove(h.item); foreach (var k in h.crates) PutBack(k); }
             else if (h.job != Job.None)
             {
-                int kept = hide && h.job != Job.Wood && h.n > 0 ? 1 : 0;
+                int kept = hide && CanHide ? 1 : 0;
                 var trip = h.job == Job.Fish ? t.fish : h.job == Job.Water ? t.water : t.wood;
                 trip.who++; trip.got += h.n - kept;
                 if (h.job == Job.Fish) p.gaveFood += h.n - kept; else if (h.job == Job.Water) p.gaveWater += h.n - kept; else p.gaveWood += h.n;
@@ -242,7 +246,7 @@ namespace StrandBerry
             foreach (var x in e.bag) p.Add(x);
             q.food = q.water = 0; q.items.Clear();
             if (S.today.steal.Remove(to)) Note(to, Deed.TriedRaft);
-            S.today.guard.Remove(to);
+            S.today.watch.Remove(to);
             int turn = S.order.IndexOf(to);
             if (turn > S.at) S.order.RemoveAt(turn);
         }
@@ -280,27 +284,26 @@ namespace StrandBerry
 
         // ---- The night
 
-        /// <summary>End of the lap: first the raft theft, then the camp banks the day.</summary>
+        /// <summary>End of the lap: first the raft theft, then the camp banks the day. Thieves who get away are home. When they are more than half of the fruits, the game ends. Otherwise the others play on and can build again.</summary>
         public void EndLap()
         {
-            var t = S.today; int n = Seats;
+            var t = S.today; int n = Seats, living = Living.Count;
             if (t.steal.Count > 0)
             {
                 foreach (int i in t.steal) Note(i, Deed.TriedRaft);
-                if (t.guard.Count > 0) Seize(t.steal);
-                else if (t.steal.Count == n)
-                {
-                    foreach (int i in t.steal) { P(i).gone = true; P(i).fate = Fate.Stole; }
-                    S.outcome = Outcome.Stolen;
-                    return;
-                }
-                t.caught = true; t.needed = n;
-                if (t.guard.Count == 0 && t.steal.Count > n) S.wood = Math.Max(0, S.wood - Balance.SeatWood);
+                t.needed = n;
+                t.stolen = t.watch.Count == 0 && t.steal.Count == n; t.caught = !t.stolen;
+                if (t.watch.Count > 0) Seize(t.steal);
+                if (t.stolen) foreach (int i in t.steal) { P(i).gone = true; P(i).fate = Fate.Stole; }
+                // The raft is away with its thieves. Too many thieves fight over it and break a seat.
+                if (t.stolen) S.wood -= n * Balance.SeatWood;
+                else if (t.watch.Count == 0 && t.steal.Count > n) S.wood = Math.Max(0, S.wood - Balance.SeatWood);
+                if (t.stolen && t.steal.Count * 2 > living) { S.outcome = Outcome.Stolen; return; }
             }
             S.food += t.fish.got; S.water += t.water.got; S.wood += t.wood.got;
         }
 
-        /// <summary>A guard caught these thieves. All their hidden food and water goes to the camp.</summary>
+        /// <summary>Somebody watched the raft and caught these thieves. All their hidden food and water goes to the camp.</summary>
         void Seize(List<int> thieves)
         {
             foreach (int i in thieves) { var p = P(i); S.today.seizedFood += p.food; S.today.seizedWater += p.water; p.food = p.water = 0; }
@@ -399,7 +402,7 @@ namespace StrandBerry
                 if (!p.items.Contains(k) || !CanUse(i, k) || Chance() < (k == Item.Gun ? 1 - wild * .6 : .5)) continue;
                 Use(i, k, Aims(k) ? Pick(Living.Where(x => x != i).ToList()) : -1);
             }
-            if (Suspicious(i) && Chance() < .4) { Start(Job.Guard); Finish(false); return; }
+            if (Suspicious(i) && Chance() < (Few ? .4 : .15)) { Start(Job.Watch); Finish(false); return; }
             if (CanSteal && Chance() < wild * .22) { Start(Job.Steal); Finish(false); return; }
             var t = S.today; int n = Living.Count;
             var w = new[]

@@ -5,7 +5,7 @@ namespace StrandBerry
 {
     /// <summary>Food and Water stand for one hidden ration. None is an empty box in a trade.</summary>
     public enum Item { None, Tin, Bottle, Planks, Crab, Spy, Hook, Baro, Jacket, Bat, Gun, Bullet, Pan, Keys, Ticket, Brush, Pants, Food, Water }
-    public enum Job { None, Fish, Water, Wood, Wreck, Steal, Guard }
+    public enum Job { None, Fish, Water, Wood, Wreck, Steal, Watch }
     public enum Need { None, Water, Food, Raft }
     public enum Outcome { None, All, Stolen, Storm, Nobody }
     public enum Fate { None, Juice, Salad, Jam, Left, Sailed, Floated, Stole, Starved, Snake }
@@ -69,8 +69,9 @@ namespace StrandBerry
     {
         public Trip fish = new Trip(), water = new Trip(), wood = new Trip();
         public int wreck, needed, seizedFood, seizedWater;
-        public bool caught;
-        public List<int> steal = new List<int>(), guard = new List<int>(), bitten = new List<int>(), crab = new List<int>();
+        /// <summary>The thieves were caught, or they are away with the raft.</summary>
+        public bool caught, stolen;
+        public List<int> steal = new List<int>(), watch = new List<int>(), bitten = new List<int>(), crab = new List<int>();
         public List<Shot> shots = new List<Shot>();
     }
 
