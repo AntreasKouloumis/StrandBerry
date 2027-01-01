@@ -33,14 +33,8 @@ namespace StrandBerry
             var on = Open(sand, false, Finale, null, true);
             music.Play(home.Count > 0 ? "win" : "lose");
             var view = on.Box("fill party");
-            // Tall screens get a little more sky.
-            float top = safeTop + SkyTop + Mathf.Max(0, lastFit.y / panel.scale - 711) * .45f;
-            var air = view.Box("at");
-            air.style.left = 0; air.style.top = 0; air.style.width = 400; air.style.height = top + 2; air.style.backgroundColor = Hex(sky);
             var isle = new Island(mode, logs, crew.Select(i => (Fruit(i), Mood(i))).ToList(), beach.Select(Remains).ToList());
-            isle.style.position = Position.Absolute; isle.style.left = Shift; isle.style.top = top;
-            isle.style.transformOrigin = new TransformOrigin(0, 0); isle.style.scale = new Scale(new Vector2(Zoom, Zoom));
-            view.Add(isle);
+            Place(view, isle, sky, 0);
             var ship = isle.Ship;
             if (ship != null) ship.style.transformOrigin = new TransformOrigin(RaftAt.x, RaftAt.y);
             if (stormy) RainDrops(view, 40);
@@ -80,8 +74,7 @@ namespace StrandBerry
             if (thieves.Count > 0) Line(T("end.Thieves", Names(thieves)));
             var left = beach.Where(i => match.P(i).fate == Fate.Left).ToList();
             if (left.Count > 0) Line(T("p.left", Names(left)));
-            if (home.Count == 0) foot.Text(T("islandWins"), "big h1 middle finaleText");
-            foot.Button("go", () => { if (home.Count > 0) { sounds.Play("win"); WinnerPage(); } else Credits(); }, T("next"));
+            foot.Button("go", () => { sounds.Play(home.Count > 0 ? "win" : "bad"); WinnerPage(); }, T("next"));
             foot.style.visibility = Visibility.Hidden;
 
             float start = fell.Count > 0 ? 1.7f : .7f, length = start + (raft ? 3.4f : 1.2f), nextShove = 0;
@@ -140,6 +133,39 @@ namespace StrandBerry
                 // The swimmers keep bobbing while the page is open.
                 foreach (var e in heads) e.Sway(e.parent.IndexOf(e), 6, 5, new TransformOrigin(Length.Percent(50), Length.Percent(100)));
             });
+        }
+
+        /// <summary>Puts a large picture of the island on a page, with more sky above it. down moves it to make room for a long title.</summary>
+        void Place(VisualElement view, Island isle, int sky, float down)
+        {
+            // Tall screens get a little more sky.
+            float top = safeTop + SkyTop + down + Mathf.Max(0, lastFit.y / panel.scale - 711) * .45f;
+            var air = view.Box("at");
+            air.style.left = 0; air.style.top = 0; air.style.width = 400; air.style.height = top + 2; air.style.backgroundColor = Hex(sky);
+            isle.style.position = Position.Absolute; isle.style.left = Shift; isle.style.top = top;
+            isle.style.transformOrigin = new TransformOrigin(0, 0); isle.style.scale = new Scale(new Vector2(Zoom, Zoom));
+            view.Add(isle);
+        }
+
+        /// <summary>Nobody got home, so the island is the winner: the next morning its palm tree wears the crown.</summary>
+        void IslandWins()
+        {
+            var on = Open(0xf3b86c, false, IslandWins, null, true);
+            music.Play("lose");
+            var isle = new Island("wins", 0, new List<(int fruit, string mood)>(), Enumerable.Range(0, S.players.Count).Select(Remains).ToList());
+            Place(on.Box("fill party"), isle, 0xffab7d, 64);
+            isle.style.overflow = Overflow.Visible;      // The rays reach into the sky above the picture.
+            // The top of the palm tree in island_wins.svg.
+            var rays = isle.PictureAt("rays", 190 - 400, 56 - 400, 800, 800);
+            isle.Insert(1, rays);       // Behind the fruits.
+            rays.style.opacity = .22f;
+            rays.schedule.Execute(() => rays.style.rotate = new Rotate(Time.unscaledTime * 14 % 360)).Every(16);
+            isle.PictureAt("crown", 190 - 40, 8, 80, 80).Pop(.5f);
+            var p = on.Box("pad centre finale");
+            p.style.paddingTop = safeTop + Bar;
+            p.Text(T("e." + S.outcome, 0, S.players.Count), "big h2 middle outcome");
+            p.Text(T("islandWins"), "big winnerWord").Pop(.2f);
+            p.Box("end").Button("go", Credits, T("next"));
         }
 
         /// <summary>Every log and the mast fly their own way and sink.</summary>

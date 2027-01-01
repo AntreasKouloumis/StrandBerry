@@ -25,56 +25,47 @@ namespace StrandBerry
             var crew = home.Except(swam).ToList();
             // The crown goes to the front row, where it is not covered.
             if (crew.Count > 1 && crew.Remove(best)) crew.Insert(1, best);
-            bool won = home.Count > 0;
-            var p = Open(won ? Sea : Night, true, WinnerPage).Box("pad centre");
-            music.Play(won ? "win" : "lose");
-            if (won)
-            {
-                var back = p.Box("fill party");
-                back.style.top = -safeTop - Bar;      // Up to the edge of the screen, behind the menu button.
-                var rays = back.PictureAt("rays", -400, 0, 1200, 1200);
-                rays.style.top = new Length(45, LengthUnit.Percent);
-                rays.style.opacity = .22f;
-                rays.schedule.Execute(() => { rays.style.translate = new Translate(0, -600); rays.style.rotate = new Rotate(Time.unscaledTime * 14 % 360); }).Every(16);
-            }
+            if (home.Count == 0) { IslandWins(); return; }
+            var p = Open(Sea, true, WinnerPage).Box("pad centre");
+            music.Play("win");
+            var back = p.Box("fill party");
+            back.style.top = -safeTop - Bar;      // Up to the edge of the screen, behind the menu button.
+            var rays = back.PictureAt("rays", -400, 0, 1200, 1200);
+            rays.style.top = new Length(45, LengthUnit.Percent);
+            rays.style.opacity = .22f;
+            rays.schedule.Execute(() => { rays.style.translate = new Translate(0, -600); rays.style.rotate = new Rotate(Time.unscaledTime * 14 % 360); }).Every(16);
             p.Text(T("e." + S.outcome, home.Count, count), "big h2 middle outcome");
-            if (won)
+            p.Text(home.Count == 1 ? T("madeIt1", Name(home[0])) : T("madeIt2", home.Count), "big winnerWord").Pop(.2f);
+            if (crew.Count > 0) p.Add(new Island(crew.Select(i => (Fruit(i), Mood(i))).ToList(), crew.IndexOf(best)).Pop(.4f));
+            if (swam.Count > 0)
             {
-                p.Text(home.Count == 1 ? T("madeIt1", Name(home[0])) : T("madeIt2", home.Count), "big winnerWord").Pop(.2f);
-                if (crew.Count > 0) p.Add(new Island(crew.Select(i => (Fruit(i), Mood(i))).ToList(), crew.IndexOf(best)).Pop(.4f));
-                if (swam.Count > 0)
+                var row = p.Box("haul");
+                foreach (int i in swam)
                 {
-                    var row = p.Box("haul");
-                    foreach (int i in swam)
-                    {
-                        var one = row.Box("swimmer");
-                        var fruit = one.Picture(Face(i, "ok"), "swimmerFruit");
-                        if (i == best) fruit.ElementAt(0).Picture("crown", "crown");
-                        one.Picture("icon_jacket", "swimmerJacket");
-                    }
-                    p.Text(T("swam", Names(swam)), "middle");
+                    var one = row.Box("swimmer");
+                    var fruit = one.Picture(Face(i, "ok"), "swimmerFruit");
+                    if (i == best) fruit.ElementAt(0).Picture("crown", "crown");
+                    one.Picture("icon_jacket", "swimmerJacket");
                 }
-                if (home.Count > 1) p.Text(Names(home), "big h2 middle winnerNames");
-                p.Text(T("winWhy", Name(best), Awards.Brought(match.P(best))), "middle");
-                Confetti(p);
+                p.Text(T("swam", Names(swam)), "middle");
             }
-            else
-            {
-                p.Text(T("islandWins"), "big winnerWord").Pop(.2f);
-                var row = p.Box("haul losers");
-                for (int i = 0; i < count; i++) row.Picture(Remains(i), "loser").Pop(.3f + i * .15f);
-            }
+            if (home.Count > 1) p.Text(Names(home), "big h2 middle winnerNames");
+            p.Text(T("winWhy", Name(best), Awards.Brought(match.P(best))), "middle");
+            Confetti(p);
             p.Box("end").Button("go", Credits, T("next"));
         }
 
         /// <summary>The face of a fruit that got home. Raft thieves are proud of it.</summary>
         string Mood(int i) { return match.P(i).fate == Fate.Stole ? "sly" : "ok"; }
 
-        /// <summary>What is left of a fruit: the fruit itself, or the dish it became.</summary>
+        /// <summary>This fruit died on the island. One that was left on the beach is out of the game too, but it still lives in the last pictures.</summary>
+        bool Dead(int i) { return !match.P(i).alive && match.P(i).fate != Fate.Left; }
+
+        /// <summary>What is left of a fruit: the fruit itself, alive or dead, or the dish it became.</summary>
         string Remains(int i)
         {
             var me = match.P(i); int f = Fruit(i);
-            return me.fate == Fate.Juice ? "juice_" + f : me.fate == Fate.Salad ? "salad_" + f : me.fate == Fate.Jam ? "jam_" + f : Face(i, me.gone ? "ok" : "scared");
+            return me.fate == Fate.Juice ? "juice_" + f : me.fate == Fate.Salad ? "salad_" + f : me.fate == Fate.Jam ? "jam_" + f : Face(i, Dead(i) ? "dead" : me.gone ? "ok" : "scared");
         }
 
         static void Confetti(VisualElement on)
@@ -207,7 +198,9 @@ namespace StrandBerry
                 var two = n.Box("columns");
                 var a = two.Box("column"); two.Box("between"); var b = two.Box("column");
                 a.Text(home.Count > 0 ? T("n.home", S.day, Names(home)) : T("n.none", S.day));
-                if (home.Count > 0 && lost.Count > 0) a.Text(T("n.lost", Names(lost)));
+                var dead = lost.Where(Dead).ToList(); var missing = lost.Except(dead).ToList();
+                if (home.Count > 0 && missing.Count > 0) a.Text(T("n.lost", Names(missing)));
+                if (dead.Count > 0) a.Text(T("n.dead", Names(dead)));
                 var box = b.Box("boxed");
                 box.Text(T("n.count"), "ink storyHead");
                 foreach (var line in new[] { T("a2.Fish", S.players.Sum(x => x.gaveFood)), T("a2.Water", S.players.Sum(x => x.gaveWater)), T("a2.Wood", S.players.Sum(x => x.gaveWood)), T("a2.Snake", S.players.Sum(x => x.bites)), T("a2.Trader", S.players.Sum(x => x.trades)), T("n.secrets", S.secrets.Count) }) box.Text(line);
@@ -257,7 +250,8 @@ namespace StrandBerry
                 var me = match.P(i); var (award, number) = awards[i];
                 var deeds = S.secrets.Where(x => x.who == i).GroupBy(Deed).Select(g => g.Count() > 1 ? T("times", g.Key, g.Count()) : g.Key).ToList();
                 var junk = me.items.Where(Match.Junk).Select(Texts.Lower).ToList();
-                return T("f." + me.fate) + " " + T("a2." + award, number).TrimEnd('.') + ". " + (deeds.Count > 0 ? T("secretly", string.Join(", ", deeds)) : T("straight"))
+                string what = award == Award.Company && Dead(i) ? "" : T("a2." + award, number).TrimEnd('.') + ". ";      // A dead fruit was not there the whole time.
+                return T("f." + me.fate) + " " + what + (deeds.Count > 0 ? T("secretly", string.Join(", ", deeds)) : T("straight"))
                     + " " + T("stats", me.gaveFood, me.gaveWater, me.gaveWood) + "." + (junk.Count > 0 ? " " + T("kept", string.Join(", ", junk)) : "");
             }
         }

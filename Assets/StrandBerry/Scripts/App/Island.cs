@@ -39,7 +39,7 @@ namespace StrandBerry
             pickingMode = PickingMode.Ignore;
             this.Class("island");
             this.PictureAt("island_" + mode, 0, 0, Width, Height);
-            Beach(beach);
+            Beach(beach, mode == "wins" || beach.Count > 6 ? 185 : 205);
             if (wood > 0) Raft(wood, Mathf.Clamp(wood / Balance.SeatWood, 1, Balance.Fruits), crew, new Vector2(262, 164), 268, 250, .27f, -1);
         }
 
@@ -103,12 +103,12 @@ namespace StrandBerry
             }
         }
 
-        void Beach(IList<string> l)
+        void Beach(IList<string> l, float middle = 205)
         {
             float z = l.Count > 6 ? 62 : 74;
             for (int i = 0; i < l.Count; i++)
             {
-                float x = 205 + (i - (l.Count - 1) / 2f) * Mathf.Min(68, 350f / l.Count), y = 288 - z * 1.117f;
+                float x = middle + (i - (l.Count - 1) / 2f) * Mathf.Min(68, (middle < 200 ? 300f : 350f) / l.Count), y = 288 - z * 1.117f;
                 this.PictureAt("shade", x - z * .42f, y + z * .955f, z * .84f, z * .17f);
                 this.PictureAt(l[i], x - z / 2, y, z, z * 1.117f, 1.5f);      // A small lift, so the feet stay on the shadow.
             }

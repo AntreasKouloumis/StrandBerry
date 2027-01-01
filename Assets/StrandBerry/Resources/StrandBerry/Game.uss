@@ -187,6 +187,19 @@
 .haulOne { width: 168px; height: 168px; }
 .stage { width: 220px; height: 220px; margin-top: 60px; }
 
+/* What an item shows: a bag through the spyglass, a catch on the hook, the bag of a shot fruit, and the days until the storm. */
+.lens { width: 328px; height: 328px; border-radius: 164px; border-width: 16px; border-color: #7a4a2e; background-color: #b5ecf5; color: #12303a; align-items: center; justify-content: center; }
+.loot { width: 312px; min-height: 200px; padding: 16px 0; border-radius: 24px; background-color: #12303a; color: #ffffff; align-items: center; justify-content: center; }
+.lootLow { width: 376px; min-height: 0; padding: 8px 0; }
+.reel { width: 240px; height: 264px; }
+.shownWho { align-self: stretch; background-color: #ffffff; color: #12303a; border-radius: 16px; padding: 8px 12px; }
+.days { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+.dayTile { min-width: 80px; height: 96px; margin: 4px; padding: 4px 8px; border-radius: 16px; align-items: center; justify-content: center; background-color: rgba(255, 255, 255, 0.55); color: #12303a; }
+.dayNow { background-color: #ffffff; }
+.dayStorm { background-color: #1c2b4a; color: #ffffff; }
+.dayFruit { width: 50px; height: 56px; }
+.dayIcon { width: 60px; height: 60px; }
+
 /* The small games. The free space below the words takes the touches. */
 .space { flex-grow: 1; min-height: 380px; margin-bottom: 0; }
 .shadowFish > .picture { -unity-background-image-tint-color: rgba(6, 50, 66, 0.75); }
@@ -340,13 +353,38 @@
 .pactKind { background-color: #a6dd78; }
 .pactMean { background-color: #ff8f7a; }
 
+/* The camp at night: two or three fruits stand on the sand, each with a speech bubble. */
+.star { background-color: #ffffff; border-radius: 3px; }
+/* The light of the fire on the sand. */
+.glow { width: 220px; height: 220px; border-radius: 110px; background-color: rgba(255, 184, 28, 0.28); }
+.camped > .end { margin-top: 0; }
+.camped > .losers { margin-bottom: 8px; }
+.camped > .campSum { min-height: 48px; }
+.camped > .pactTop { margin-top: 16px; }
+.campers { flex-direction: row; margin: auto -4px 0 -4px; align-items: flex-end; }
+.camper { flex-grow: 1; flex-basis: 0; margin: 0 4px; align-items: center; }
+.camperFruit { width: 108px; height: 120px; }
+.bubble { align-self: stretch; min-height: 152px; padding: 8px 6px; margin-bottom: 20px; border-radius: 20px; background-color: #ffffff; color: #12303a; align-items: center; justify-content: center; }
+.bubbleTail { position: absolute; left: 50%; margin-left: -10px; bottom: -8px; width: 20px; height: 20px; border-radius: 3px; rotate: 45deg; background-color: #ffffff; }
+.bubble.pactKind { background-color: #a6dd78; }
+.bubble.pactMean { background-color: #ff8f7a; }
+.pactKind > .bubbleTail { background-color: #a6dd78; }
+.pactMean > .bubbleTail { background-color: #ff8f7a; }
+.bubble > .pactWord { font-size: 52px; margin-top: 0; }
+.bubble > .pactTold, .greek .bubble > .pactTold { font-size: 18px; }
+.greek .bubble > .pactTold { font-size: 15px; }
+.signThing { width: 72px; height: 72px; }
+.signFruit { width: 66px; height: 73px; }
+.pactMany .signThing { width: 36px; height: 36px; margin-right: 6px; }
+.pactMany .signFruit { width: 36px; height: 40px; margin-right: 6px; }
+
 /* Many fruits choose: small faces, and one line for each on the page that shows the choices. */
 .crowd .loser { width: 72px; height: 80px; margin: 4px; }
 .cast { align-items: center; }
-.pactMany > .pactCard { flex-wrap: nowrap; padding: 4px 12px; margin-bottom: 6px; }
+.pactMany > .pactCard { flex-wrap: nowrap; padding: 3px 8px; margin-bottom: 4px; }
 .pactMany .whoFruit { width: 40px; height: 44px; }
 .pactMany .whoText { font-size: 18px; }
-.pactMany .pactWord { width: 190px; font-size: 17px; margin-top: 0; }
+.pactMany .pactWord { width: 168px; font-size: 17px; margin-top: 0; }
 .greek .pactMany .whoText, .greek .pactMany .pactWord { font-size: 14px; }
 
 /* A fruit that a hungry night would kill: red for hunger, green for a snake bite. */

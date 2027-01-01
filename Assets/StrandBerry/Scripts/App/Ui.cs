@@ -75,7 +75,7 @@ namespace StrandBerry
         /// <summary>Every 3D picture keeps moving a little. lift is how far it rises, in percent of its height. The backdrop, shadows and number discs stand still, and the raft moves as one piece in Island.</summary>
         public static VisualElement Picture(this VisualElement parent, string name, string classes, float lift = 6)
         {
-            bool fruit = name.StartsWith("fruit_"), still = name.StartsWith("island_") || name.StartsWith("raft_") || name == "spot" || name == "shade" || name == "jungle" || name == "rays" || name == "plank" || name == "crown" || name.StartsWith("box_") || name == "snake_bite" || name.StartsWith("bucket_") || name == "hook";
+            bool fruit = name.StartsWith("fruit_"), still = name.StartsWith("island_") || name.StartsWith("raft_") || name == "spot" || name == "shade" || name == "jungle" || name == "rays" || name == "plank" || name == "crown" || name.StartsWith("box_") || name == "snake_bite" || name.StartsWith("bucket_") || name == "hook" || name == "fire";
             float phase = parent.childCount * .9f;
             var e = parent.Box("picture " + classes);
             // The moving part is a child, so the place, the tile colour and the pop of the outer box stay as they are.

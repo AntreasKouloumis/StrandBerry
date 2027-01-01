@@ -72,23 +72,64 @@ namespace StrandBerry
             }
         }
 
-        /// <summary>The choices turn over one by one, with a drum beat for each.</summary>
+        /// <summary>The camp at night behind a page: stars that twinkle, the moon, the island, and a fire between the fruits. around is how many fruits stand side by side on the sand, or 0 for no fire.</summary>
+        void Camp(VisualElement on, int around)
+        {
+            const float Up = 140;       // How high the lower edge of the island picture lies.
+            var view = on.Box("fill party");
+            var sand = view.Box("at");
+            sand.style.left = 0; sand.style.right = 0; sand.style.bottom = 0; sand.style.height = Up + 2; sand.style.backgroundColor = Hex(0x75636a);
+            var isle = view.PictureAt("island_night", Shift, 0, Island.Width * Zoom, Island.Height * Zoom);
+            isle.style.top = StyleKeyword.Auto; isle.style.bottom = Up;
+            // The same sky each time the page is built. No star lies on the palm tree or the moon.
+            var r = new System.Random(7); var stars = new List<VisualElement>();
+            while (stars.Count < 34)
+            {
+                float x = r.Next(4, 394), up = r.Next(410, 860), size = r.Next(2, 6);
+                if (x < 175 && up < 490 || Mathf.Abs(x - 345) < 42 && Mathf.Abs(up - 475) < 42) continue;
+                var s = view.Box("at star");
+                s.style.left = x; s.style.bottom = up; s.style.width = s.style.height = size;
+                stars.Add(s);
+            }
+            view.schedule.Execute(() => { for (int k = 0; k < stars.Count; k++) stars[k].style.opacity = .55f + .45f * Mathf.Sin(Time.unscaledTime * (1 + k % 4 * .5f) + k); }).Every(50);
+            if (around < 1 || around > 3) return;
+            float middle = around == 1 ? 310 : 12 + 376f * (around / 2) / around;
+            var glow = view.Box("at glow"); glow.style.left = middle - 110; glow.style.bottom = 72;
+            var fire = view.PictureAt("fire", middle - 42, 0, 84, 84);
+            fire.style.top = StyleKeyword.Auto; fire.style.bottom = 172;
+            fire.style.transformOrigin = new TransformOrigin(Length.Percent(50), Length.Percent(90));
+            fire.schedule.Execute(() =>
+            {
+                float t = Time.unscaledTime, flicker = Mathf.Sin(t * 9) * .5f + Mathf.Sin(t * 14.3f) * .5f;
+                fire.style.scale = new Scale(new Vector2(1 - .04f * flicker, 1 + .09f * flicker));
+                glow.style.scale = new Scale(new Vector2(1, .3f) * (1 + .05f * flicker));      // A flat pool of light.
+            }).Every(16);
+        }
+
+        /// <summary>The choices turn over one by one, with a drum beat for each. Two or three fruits stand around the fire and speak. More fruits get one line each.</summary>
         void Reveal(List<int> who, List<int> choice, PactResult r)
         {
             bool raft = r.need == Need.Raft;
-            var p = Open(Night, true, () => Reveal(who, choice, r)).Box("pad");
+            bool many = who.Count > 3;
+            var on = Open(Night, true, () => Reveal(who, choice, r));
+            Camp(on, many ? 0 : who.Count);
+            var p = on.Box("pad camped");
             p.Text(T("p.truth"), "big h1 middle");
-            var list = p.Box("pactList" + (who.Count > 3 ? " pactMany" : ""));
-            var words = new List<Label>();
+            var list = p.Box(many ? "pactList pactMany" : "campers");
+            var words = new List<Label>(); var signs = new List<VisualElement>();
             foreach (int i in who)
             {
-                var c = list.Box("pactCard");
-                c.Picture(Face(i, "ok"), "whoFruit");
-                c.Text(Name(i), "big whoText");
+                var spot = many ? null : list.Box("camper");
+                var c = many ? list.Box("pactCard") : spot.Box("bubble");
+                // The choices are settled already, but this page does not tell yet who dies. So everybody looks as weak as at the moment of the choice.
+                string face = "fruit_" + Fruit(i) + "_" + Ailing(i, "ok");
+                if (many) c.Picture(face, "whoFruit"); else { c.Box("bubbleTail"); spot.Picture(face, "camperFruit"); }
+                c.Text(Name(i), many ? "big whoText" : "b middle");
+                signs.Add(c.Box("sign"));
                 words.Add(c.Text("?", "big pactWord"));
             }
             // What the choices lead to, in one line, before the next page shows it.
-            var sum = p.Text(r.bat >= 0 ? T("p.batWins", Name(r.bat)) : r.end == PactEnd.Fight ? who.Count == 2 ? T("p.clash") : T("p.clashMany", choice.Count(c => c != Match.Share)) : r.end == PactEnd.Shared ? T("p.allShared") : r.end == PactEnd.Betrayed ? T("p.named", Name(r.target)) : "", "big h2 middle pactSum");
+            var sum = p.Text(r.bat >= 0 ? T("p.batWins", Name(r.bat)) : r.end == PactEnd.Fight ? who.Count == 2 ? T("p.clash") : T("p.clashMany", choice.Count(c => c != Match.Share)) : r.end == PactEnd.Shared ? T("p.allShared") : r.end == PactEnd.Betrayed ? T("p.named", Name(r.target)) : "", "big h2 middle pactSum" + (many ? "" : " campSum"));
             sum.style.visibility = Visibility.Hidden;
             var go = p.Box("end").Button("go", () => { if (r.end == PactEnd.Fight) Fight(who.Where((x, k) => choice[k] != Match.Share).ToList(), r); else PactOutcome(r); }, T("next"));
             go.style.visibility = Visibility.Hidden;
@@ -103,6 +144,9 @@ namespace StrandBerry
                     sounds.Play(kind ? "share" : "knife");
                     words[k].text = kind ? T(raft ? "p.didAfter" : "p.didShare") : raft ? T("p.didPush") : T("p.didBetray", Texts.Whom(Fruit(choice[k])));
                     words[k].parent.AddToClassList(kind ? "pactKind" : "pactMean");
+                    words[k].AddToClassList("pactTold");
+                    // The choice as a picture: the thing that is shared, the betrayed fruit, or the raft, pale for a fruit that waits.
+                    signs[k].Picture(raft ? "icon_steal" : !kind ? "fruit_" + Fruit(choice[k]) + "_scared" : r.need == Need.Food ? "icon_fish" : "icon_water", kind || raft ? "signThing" : "signFruit").Pop().style.opacity = raft && kind ? .35f : StyleKeyword.Null;
                     words[k].Pop();
                     Next(k + 1);
                 }).ExecuteLater(k == who.Count ? 500 : Math.Min(950, 3600 / who.Count));
@@ -112,7 +156,9 @@ namespace StrandBerry
         /// <summary>Too many betrayals: a fight that nobody wins. First the blows, then the result step by step: nobody is eaten, the store is empty, and who goes hungry or dies.</summary>
         void Fight(List<int> who, PactResult r)
         {
-            var p = Open(Night, true, () => Fight(who, r)).Box("pad");
+            var on = Open(Night, true, () => Fight(who, r));
+            Camp(on, 0);
+            var p = on.Box("pad");
             p.Text(who.Count == 2 ? T("p.both") : T("p.manyBetrayed", who.Count), "big h1 middle");
             var ring = p.Box("ring");
             var pics = who.Select((i, k) => ring.PictureAt("fruit_" + Fruit(i) + "_sly", 0, 12, 112, 125, 0)).ToList();
@@ -188,10 +234,13 @@ namespace StrandBerry
             Show();
             void Show()
             {
-                var p = Open(bad ? Night : Sun, bad, Show).Box("pad centre");
+                int all = r.ate.Count + r.hungry.Count + r.starved.Count;
+                var on = Open(bad ? Night : Sun, bad, Show);
+                if (bad) Camp(on, all);
+                var p = on.Box("pad centre" + (bad ? " camped" : ""));
                 string head = r.starved.Count > 0 ? T("p.starved", Names(r.starved)) : r.hungry.Count > 0 ? T("p.hungry", Names(r.hungry)) : T("p.allAte");
                 p.Text(head, "big h1 middle pactTop");
-                var row = p.Box("haul losers" + (r.ate.Count + r.hungry.Count + r.starved.Count > 4 ? " crowd" : ""));
+                var row = p.Box("haul losers" + (all > 4 ? " crowd" : ""));
                 foreach (int i in r.ate) row.Picture(Face(i, "ok"), "loser").Pop();
                 foreach (int i in r.hungry) row.Picture("fruit_" + Fruit(i) + "_hungry", "loser").Pop(.15f);
                 foreach (int i in r.starved) row.Picture(Face(i, "dead"), "loser").Pop(.3f);

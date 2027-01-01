@@ -23,8 +23,9 @@ namespace StrandBerry
         string Mood(int i, string mood)
         {
             if (mood == "dead" || !match.P(i).alive || match.P(i).gone) return mood;
-            return match.Sick(i) ? "sick" : match.Starving(i) ? "hungry" : mood;
+            return Ailing(i, mood);
         }
+        string Ailing(int i, string mood) { return match.Sick(i) ? "sick" : match.Starving(i) ? "hungry" : mood; }
 
         /// <summary>The red or green warning for a weak fruit. key is "tag" for a word, "weak" for a short line, or "weakYou" for the fruit itself.</summary>
         VisualElement Warn(VisualElement p, int i, string key, string classes)
@@ -342,7 +343,7 @@ namespace StrandBerry
             {
                 var k = g.Key;
                 Row(IconOf(k), (g.Count() > 1 ? g.Count() + " x " : "") + Texts.Item(k), T(k == Item.Gun && !me.Has(Item.Bullet) ? "info.GunEmpty" : "info." + k), T(k == Item.Gun ? "aim" : "use"),
-                    !match.CanUse(i, k) ? (Action)null : () => { if (Match.Aims(k)) Aim(k); else { sounds.Play("item_" + k); Turn(Tell(match.Use(i, k))); } });
+                    !match.CanUse(i, k) ? (Action)null : () => { if (Match.Aims(k)) Aim(k); else { sounds.Play("item_" + k); After(match.Use(i, k)); } });
             }
             if (me.Bag().Count == 0) bag.Text(T("bagEmpty"), "bagInfo");
             // A full bag can be longer than the screen, so this button stays in place below it.
@@ -364,9 +365,9 @@ namespace StrandBerry
             Faces(p, match.Living.Where(x => x != i), "ok", to =>
             {
                 var e = match.Use(i, k, to);
-                if (k == Item.Gun) { var note = Tell(e); Bang(() => Turn(note)); return; }
+                if (k == Item.Gun) { Bang(() => After(e)); return; }
                 sounds.Play("sly");
-                Turn(Tell(e));
+                After(e);
             });
             p.Box("end").Button("dark", () => Turn(null), T("back"));
         }
@@ -399,17 +400,77 @@ namespace StrandBerry
             }
         }
 
+        /// <summary>An item that tells its owner something opens a page with pictures. The others leave one line on the trade page.</summary>
+        void After(Effect e)
+        {
+            bool shows = e.item == Item.Spy || e.item == Item.Hook || e.item == Item.Baro || e.item == Item.Gun && !match.P(e.target).alive;
+            if (shows) Shown(e); else Turn(Tell(e));
+        }
+
         string Tell(Effect e)
         {
-            string whose = e.target >= 0 ? Texts.Whose(Fruit(e.target)) : "";
-            switch (e.item)
+            return e.item == Item.Crab ? T("did.Crab", Who(e.target), Texts.Whose(Fruit(e.target))) : T(e.item == Item.Gun ? "did.GunPan" : "did." + e.item);
+        }
+
+        /// <summary>What an item brought to light, as pictures: a bag through the spyglass, the thing on the hook, the bag of a shot fruit, or the days until the storm. The clock stands still.</summary>
+        void Shown(Effect e)
+        {
+            int i = match.Current;
+            var p = OpenFor(i, () => Shown(e));
+            var got = p.Box("got");
+            void Whose(string art, string key)
             {
-                case Item.Baro: return T("did.Baro" + Mathf.Min(e.days, 2), e.days);
-                case Item.Crab: return T("did.Crab", Who(e.target), whose);
-                case Item.Spy: return T("did.Spy", whose, Texts.Bag(e.bag));
-                case Item.Hook: return e.loot == Item.None ? T("did.Hook0", whose) : T("did.Hook", Texts.Lower(e.loot));
-                case Item.Gun: return S.today.shots.Last().pan ? T("did.GunPan") : T("did.Gun", whose, Texts.Bag(e.bag));
-                default: return T("did." + e.item);
+                var who = got.Box("who shownWho");
+                who.Picture(art, "whoFruit");
+                who.Text(T(key, Texts.Whose(Fruit(e.target))), "big whoText");
+            }
+            if (e.item == Item.Baro)
+            {
+                got.Picture("icon_baro", "haulOne").Pop();
+                var row = got.Box("days");
+                // One tile for each day: the fruit stands on today, and the last one has the storm.
+                for (int d = S.day; d <= S.day + e.days; d++)
+                {
+                    bool now = d == S.day, storm = d == S.day + e.days;
+                    var tile = row.Box("dayTile" + (storm ? " dayStorm" : now ? " dayNow" : "")).Pop(.2f + (d - S.day) * .15f);
+                    var art = tile.Box("row");
+                    if (now) art.Picture(Face(i, storm ? "scared" : "ok"), "dayFruit");
+                    if (storm) art.Picture("icon_storm", "dayIcon");
+                    tile.Text(T("day", d), "b middle");
+                }
+            }
+            else if (e.item == Item.Hook)
+            {
+                const float Hook = 130;
+                var reel = got.Box("reel");
+                var line = reel.Box("line");
+                line.style.left = Hook * .515f + 43; line.style.top = Hook * .06f - 1200;
+                if (e.loot != Item.None) reel.PictureAt(IconOf(e.loot), 40, Hook * .72f, 160, 160, 0);
+                reel.PictureAt("hook", 45, 0, Hook, Hook);
+                // The catch comes up out of the bag.
+                Animate(reel, .6f, t => reel.style.translate = new Translate(0, 260 * (1 - t) * (1 - t)));
+                Whose(Face(e.target, e.loot == Item.None ? "sly" : "ok"), e.loot == Item.None ? "did.Hook0" : "fromBag");
+            }
+            else
+            {
+                bool spy = e.item == Item.Spy;
+                var inside = got.Box(spy ? "lens" : "loot").Pop();
+                if (e.bag.Count == 0) inside.Text(T("empty"), "big h1 middle"); else Things(inside, e.bag, spy ? 212 : 280);
+                Whose(spy ? Face(e.target, "ok") : Remains(e.target), spy ? "bagOf" : "bagYours");
+            }
+            p.Box("end").Button("go", () => Turn(null), T("next"));
+        }
+
+        /// <summary>Every single thing of a bag as a picture, in a square grid. The more there are, the smaller they get.</summary>
+        void Things(VisualElement p, List<Item> bag, float width, float most = 140)
+        {
+            float z = Mathf.Min(most, width / Mathf.Ceil(Mathf.Sqrt(bag.Count)));
+            var g = p.Box("haul");
+            g.style.width = width + 1;      // Without the spare unit a full row can wrap by a rounding error.
+            for (int k = 0; k < bag.Count; k++)
+            {
+                var e = g.Picture(IconOf(bag[k]), "").Pop(.2f + Mathf.Min(k, 12) * .07f);
+                e.style.width = z; e.style.height = z;
             }
         }
 
@@ -720,11 +781,16 @@ namespace StrandBerry
                     case Result.Salad: colour = Lime; art = "salad_" + f; head = T("x.Salad", who); info = T("x.SaladInfo"); break;
                     default: colour = Sun; art = "fruit_" + f + "_sly"; head = T("x.Saved" + v.need, who); info = T("p.saved"); break;
                 }
-                if (v.bag.Count > 0) info += " " + T("inBag", Texts.Bag(v.bag));
                 var p = Open(colour, false, Show).Box("pad centre");
                 p.Picture(art, "plate").Pop();
                 p.Text(head, "big h1 middle");
                 p.Text(info, "info middle");
+                if (v.bag.Count > 0)
+                {
+                    var loot = p.Box("loot lootLow");
+                    loot.Text(T("inBag"), "b middle");
+                    Things(loot, v.bag, 336, v.bag.Count > 12 ? 42 : 56);
+                }
                 p.Box("end").Button("go", Dinner, T("next"));
             }
         }
